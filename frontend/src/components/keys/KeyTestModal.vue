@@ -329,6 +329,7 @@ const selectedImageSizeTier = ref<ImageSizeTier>('1K')
 const generatedImages = ref<PreviewImage[]>([])
 const previewImageUrl = ref('')
 let abortController: AbortController | null = null
+let pendingRetryableStreamError = ''
 
 const platform = computed(() => props.apiKey?.group?.platform ?? null)
 const canTest = computed(() => !!props.apiKey?.group && props.apiKey.status === 'active')
@@ -483,6 +484,7 @@ const resetState = () => {
   errorMessage.value = ''
   generatedImages.value = []
   previewImageUrl.value = ''
+  pendingRetryableStreamError = ''
 }
 
 const handleClose = () => {
@@ -731,12 +733,20 @@ const handleStreamPayload = (payload: string) => {
       event.output_text ||
       event.content?.[0]?.text
 
-    if (event.type === 'error' || event.error) {
-      const message = event.error?.message || event.error || t('keys.testModal.requestFailed')
+    const streamError = event.error || event.response?.error
+    if (event.type === 'error' || event.type === 'response.failed' || streamError) {
+      const message = streamError?.message || streamError || t('keys.testModal.requestFailed')
+      if (isRetryableCapacityError(String(message))) {
+        pendingRetryableStreamError = String(message)
+        return
+      }
       throw new Error(message)
     }
 
-    if (text) appendContent(text)
+    if (text) {
+      pendingRetryableStreamError = ''
+      appendContent(text)
+    }
   } catch (error) {
     if (error instanceof SyntaxError) {
       return
@@ -839,11 +849,21 @@ const appendContent = (text: string) => {
 }
 
 const finalizeSuccess = () => {
+  if (pendingRetryableStreamError && !streamingContent.value) {
+    throw new Error(pendingRetryableStreamError)
+  }
   if (streamingContent.value) {
     addLine(streamingContent.value, 'text-green-300')
     streamingContent.value = ''
   }
   status.value = 'success'
+}
+
+const isRetryableCapacityError = (message: string) => {
+  const normalized = message.toLowerCase()
+  return normalized.includes('official service is currently overloaded') ||
+    normalized.includes('selected model is at capacity') ||
+    normalized.includes('model is currently at capacity')
 }
 
 const extractGatewayError = async (response: Response) => {

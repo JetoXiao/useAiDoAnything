@@ -283,4 +283,59 @@ describe('KeyTestModal', () => {
       response_format: 'b64_json'
     })
   })
+
+  it('keeps testing when an intermediate capacity error is followed by successful output', async () => {
+    const codexModelsResponse = {
+      ok: true,
+      json: async () => ({
+        object: 'list',
+        data: [{ id: 'gpt-5.5', display_name: 'GPT-5.5' }]
+      })
+    } as any
+    const encoder = new TextEncoder()
+    const frames = [
+      'data: {"error":{"message":"OpenAI official service is currently overloaded or the selected model is at capacity. Please retry later."}}\n\n',
+      'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n',
+      'data: [DONE]\n\n'
+    ]
+    let frameIndex = 0
+    const streamResponse = {
+      ok: true,
+      body: {
+        getReader: () => ({
+          read: vi.fn().mockImplementation(async () => {
+            if (frameIndex >= frames.length) return { done: true, value: undefined }
+            return { done: false, value: encoder.encode(frames[frameIndex++]) }
+          })
+        })
+      }
+    } as any
+
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce(codexModelsResponse)
+      .mockResolvedValueOnce(streamResponse)
+
+    const wrapper = mount(KeyTestModal, {
+      props: {
+        show: false,
+        apiKey: buildCodexApiKey() as any
+      },
+      global: {
+        stubs: {
+          BaseDialog: BaseDialogStub,
+          Select: SelectStub,
+          Icon: true
+        }
+      }
+    })
+
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    await (wrapper.vm as any).startTest()
+    await flushPromises()
+
+    expect((wrapper.vm as any).status).toBe('success')
+    expect((wrapper.vm as any).errorMessage).toBe('')
+    expect(wrapper.text()).toContain('ok')
+  })
 })

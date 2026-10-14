@@ -531,6 +531,12 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			)
 			return false
 		}
+		if strings.EqualFold(strings.TrimSpace(event.Type), "response.failed") &&
+			isOpenAIStreamResumableFailover(payloadBytes, extractOpenAISSEErrorMessage(payloadBytes)) &&
+			openAIStreamFailedEventShouldFailover(payloadBytes, extractOpenAISSEErrorMessage(payloadBytes)) {
+			streamFailoverErr = s.newOpenAIStreamFailoverError(c, account, false, requestID, payloadBytes, extractOpenAISSEErrorMessage(payloadBytes))
+			return true
+		}
 		refusalDetector.ObservePayload([]byte(payload))
 
 		// 仅按兼容转换器支持的终止事件提取 usage，避免无意扩大事件语义。

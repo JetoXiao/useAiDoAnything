@@ -335,11 +335,12 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 			trimmedPayload := strings.TrimSpace(payload)
 			if trimmedPayload != "[DONE]" {
 				payloadBytes := []byte(trimmedPayload)
+				payloadMessage := extractOpenAISSEErrorMessage(payloadBytes)
+				if isOpenAIStreamResumableFailover(payloadBytes, payloadMessage) {
+					streamFailoverErr = s.newOpenAIStreamFailoverError(c, account, false, requestID, payloadBytes, payloadMessage)
+					break
+				}
 				if IsOpenAIOfficialCapacityErrorBody(payloadBytes) {
-					if (!clientOutputStarted && !c.Writer.Written()) || account.IsPoolMode() {
-						streamFailoverErr = markOpenAIPoolModeStreamFailover(account, newOpenAIOfficialCapacityFailoverError(payloadBytes))
-						break
-					}
 					line = "data: " + string(decorateOpenAIOfficialCapacityPayload(payloadBytes))
 				}
 				usageOnlyChunk := isOpenAIChatUsageOnlyStreamChunk(payload)

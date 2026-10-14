@@ -1210,6 +1210,7 @@ func newOpenAIOfficialCapacityFailoverError(upstreamPayload []byte) *UpstreamFai
 		ResponseBody:           body,
 		RetryableOnSameAccount: true,
 		MaxSameAccountRetries:  2,
+		ResumeStream:           true,
 	}
 }
 
@@ -1227,6 +1228,18 @@ func normalizeOpenAIOfficialCapacityFailoverError(err *UpstreamFailoverError) *U
 	normalized.ModelScoped = err.ModelScoped
 	normalized.ResumeStream = err.ResumeStream
 	return normalized
+}
+
+func isOpenAIUpstreamResponseFailedMessage(message string) bool {
+	lower := strings.ToLower(strings.TrimSpace(message))
+	return lower == "upstream response failed" || strings.HasPrefix(lower, "upstream response failed:")
+}
+
+func isOpenAIStreamResumableFailover(payload []byte, message string) bool {
+	return IsOpenAIOfficialCapacityErrorMessage(message) ||
+		IsOpenAIOfficialCapacityErrorBody(payload) ||
+		isOpenAIUpstreamResponseFailedMessage(message) ||
+		isOpenAIUpstreamResponseFailedMessage(extractOpenAISSEErrorMessage(payload))
 }
 
 func markOpenAIPoolModeStreamFailover(account *Account, err *UpstreamFailoverError) *UpstreamFailoverError {
@@ -4043,9 +4056,10 @@ func (s *OpenAIGatewayService) newOpenAIStreamFailoverError(
 		},
 	})
 	return &UpstreamFailoverError{
-		StatusCode:   http.StatusBadGateway,
-		ResponseBody: body,
-		ResumeStream: account != nil && account.IsPoolMode(),
+		StatusCode:             http.StatusBadGateway,
+		ResponseBody:           body,
+		ResumeStream:           isOpenAIUpstreamResponseFailedMessage(message),
+		RetryableOnSameAccount: isOpenAIUpstreamResponseFailedMessage(message),
 	}
 }
 
@@ -4144,7 +4158,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 					line = "data: " + trimmedData
 					failedMessage = extractOpenAISSEErrorMessage(dataBytes)
 				}
-				if (!openAIStreamClientOutputStarted(c, clientOutputStarted) || account.IsPoolMode()) && openAIStreamFailedEventShouldFailover(dataBytes, failedMessage) {
+				if (!openAIStreamClientOutputStarted(c, clientOutputStarted) || isOpenAIStreamResumableFailover(dataBytes, failedMessage)) && openAIStreamFailedEventShouldFailover(dataBytes, failedMessage) {
 					return resultWithUsage(),
 						markOpenAIPoolModeStreamFailover(account, s.newOpenAIStreamFailoverError(c, account, true, upstreamRequestID, dataBytes, failedMessage))
 				}
@@ -5030,7 +5044,7 @@ func (s *OpenAIGatewayService) handleStreamingResponse(ctx context.Context, resp
 					line = "data: " + data
 					failedMessage = extractOpenAISSEErrorMessage(dataBytes)
 				}
-				if (!openAIStreamClientOutputStarted(c, clientOutputStarted) || account.IsPoolMode()) && openAIStreamFailedEventShouldFailover(dataBytes, failedMessage) {
+				if (!openAIStreamClientOutputStarted(c, clientOutputStarted) || isOpenAIStreamResumableFailover(dataBytes, failedMessage)) && openAIStreamFailedEventShouldFailover(dataBytes, failedMessage) {
 					sawFailedEvent = true
 					streamFailoverErr = markOpenAIPoolModeStreamFailover(account, s.newOpenAIStreamFailoverError(c, account, false, upstreamRequestID, dataBytes, failedMessage))
 					return
