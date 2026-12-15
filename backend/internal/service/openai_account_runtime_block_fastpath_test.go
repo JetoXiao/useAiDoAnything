@@ -252,3 +252,20 @@ func TestShouldStopOpenAIOAuth429Failover_OnlyDuringStorm(t *testing.T) {
 	require.False(t, svc.ShouldStopOpenAIOAuth429Failover(account, http.StatusInternalServerError, 1))
 	require.False(t, svc.ShouldStopOpenAIOAuth429Failover(account, http.StatusTooManyRequests, 0))
 }
+
+func TestOpenAIModelFailureBreaker_DistinctRequestsSharingClientRequestIDTripsBreaker(t *testing.T) {
+	svc := &OpenAIGatewayService{}
+	account := &Account{ID: 507, Platform: PlatformOpenAI, Type: AccountTypeOAuth, Status: StatusActive, Schedulable: true}
+	failoverErr := &UpstreamFailoverError{StatusCode: http.StatusServiceUnavailable}
+
+	for i := 0; i < 3; i++ {
+		ctx := context.WithValue(context.Background(), ctxkey.ClientRequestID, "shared-codex-session-id")
+		ctx = context.WithValue(ctx, ctxkey.RequestID, fmt.Sprintf("http-req-%d", i))
+		blocked := svc.RecordOpenAIAccountFailoverForModel(ctx, account, "gpt-6.3-astra", failoverErr)
+		require.Equal(t, i == 2, blocked)
+	}
+
+	require.True(t, svc.isOpenAIAccountModelRuntimeBlocked(account, "gpt-6.3-astra"))
+	require.False(t, svc.isOpenAIAccountModelRuntimeBlocked(account, "gpt-5.4"))
+	require.False(t, svc.isOpenAIAccountRuntimeBlocked(account))
+}

@@ -431,6 +431,9 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 						h.gatewayService.ReportOpenAIAccountScheduleResultForModel(account.ID, reqModel, false, nil)
 					}
 					runtimeBlocked := h.gatewayService.RecordOpenAIAccountFailoverForModel(c.Request.Context(), account, reqModel, failoverErr)
+					if c.Request.Context().Err() != nil {
+						return
+					}
 					// 短暂上游错误可按错误策略在同一账号快速重试一次。
 					if !runtimeBlocked && failoverErr.RetryableOnSameAccount {
 						retryLimit := account.GetPoolModeRetryCount()
@@ -887,6 +890,9 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 						h.gatewayService.ReportOpenAIAccountScheduleResultForModel(account.ID, currentRoutingModel, false, nil)
 					}
 					runtimeBlocked := h.gatewayService.RecordOpenAIAccountFailoverForModel(c.Request.Context(), account, currentRoutingModel, failoverErr)
+					if c.Request.Context().Err() != nil {
+						return
+					}
 					// 池模式：同账号重试
 					if !runtimeBlocked && failoverErr.RetryableOnSameAccount {
 						retryLimit := account.GetPoolModeRetryCount()

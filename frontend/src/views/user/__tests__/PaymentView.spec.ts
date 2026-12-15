@@ -14,6 +14,13 @@ const routerResolve = vi.hoisted(() => vi.fn(() => ({ href: '/payment/stripe?moc
 const createOrder = vi.hoisted(() => vi.fn())
 const refreshUser = vi.hoisted(() => vi.fn())
 const fetchActiveSubscriptions = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const fetchFreeQuotaSummary = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ balance_amount: 0, free_quota_amount: 0, total_amount: 0 }),
+)
+const freeQuotaState = vi.hoisted(() => ({
+  loaded: false,
+  summary: { balance_amount: 0, free_quota_amount: 0, total_amount: 0 },
+}))
 const showError = vi.hoisted(() => vi.fn())
 const showInfo = vi.hoisted(() => vi.fn())
 const showWarning = vi.hoisted(() => vi.fn())
@@ -63,6 +70,18 @@ vi.mock('@/stores/subscriptions', () => ({
   useSubscriptionStore: () => ({
     activeSubscriptions: [],
     fetchActiveSubscriptions,
+  }),
+}))
+
+vi.mock('@/stores/freeQuota', () => ({
+  useFreeQuotaStore: () => ({
+    get loaded() {
+      return freeQuotaState.loaded
+    },
+    get summary() {
+      return freeQuotaState.summary
+    },
+    fetchSummary: fetchFreeQuotaSummary,
   }),
 }))
 
@@ -234,6 +253,9 @@ describe('PaymentView WeChat JSAPI flow', () => {
     createOrder.mockReset()
     refreshUser.mockReset()
     fetchActiveSubscriptions.mockReset().mockResolvedValue(undefined)
+    freeQuotaState.loaded = false
+    freeQuotaState.summary = { balance_amount: 0, free_quota_amount: 0, total_amount: 0 }
+    fetchFreeQuotaSummary.mockReset().mockResolvedValue({ balance_amount: 0, free_quota_amount: 0, total_amount: 0 })
     showError.mockReset()
     showInfo.mockReset()
     showWarning.mockReset()
@@ -500,5 +522,41 @@ describe('PaymentView WeChat JSAPI flow', () => {
       order_type: 'subscription',
       plan_id: 7,
     }))
+  })
+
+  it('displays paid balance, restricted free quota, and total breakdown on recharge card', async () => {
+    routeState.path = '/purchase'
+    routeState.query = {}
+    freeQuotaState.loaded = true
+    freeQuotaState.summary = {
+      balance_amount: -0.09,
+      free_quota_amount: 1.0,
+      total_amount: 0.91,
+    }
+    getCheckoutInfo.mockResolvedValue(checkoutInfoFixture())
+
+    const wrapper = shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: {
+            template: '<div><slot /></div>',
+          },
+          Teleport: true,
+          Transition: false,
+        },
+      },
+    })
+    await flushPromises()
+    await flushPromises()
+
+    expect(fetchFreeQuotaSummary).toHaveBeenCalled()
+    const text = wrapper.text()
+    expect(text).toContain('payment.paidBalance')
+    expect(text).toContain('payment.freeQuotaBalance')
+    expect(text).toContain('payment.totalBalance')
+    expect(text).toContain('-$0.09')
+    expect(text).toContain('$1.00')
+    expect(text).toContain('$0.91')
+    expect(text).not.toContain('$-0.09')
   })
 })

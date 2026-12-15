@@ -690,3 +690,78 @@ func TestApiKeyAuthWithSubscriptionGoogle_SubscriptionLimitExceededReturns429(t 
 	require.Equal(t, "RESOURCE_EXHAUSTED", resp.Error.Status)
 	require.Contains(t, resp.Error.Message, "daily usage limit exceeded")
 }
+
+func TestApiKeyAuthWithSubscriptionGoogle_NegativeBalanceWithFreeQuota_Precedence(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	user := &service.User{
+		ID:            88,
+		Role:          service.RoleUser,
+		Status:        service.StatusActive,
+		Balance:       -0.09,
+		Concurrency:   3,
+		AllowedGroups: []int64{},
+	}
+	freeGroup := &service.Group{ID: 201, Name: "codex-lite", Status: service.StatusActive, Platform: service.PlatformGemini, Hydrated: true}
+	stdGroup := &service.Group{ID: 202, Name: "claude-lite", Status: service.StatusActive, Platform: service.PlatformGemini, Hydrated: true}
+	exclusiveGroup := &service.Group{ID: 203, Name: "vip-exclusive", Status: service.StatusActive, Platform: service.PlatformGemini, IsExclusive: true, Hydrated: true}
+
+	keys := map[string]*service.APIKey{
+		"goog-std":       {ID: 11, UserID: user.ID, Key: "goog-std", Status: service.StatusActive, User: user, Group: stdGroup, GroupID: &stdGroup.ID},
+		"goog-exclusive": {ID: 12, UserID: user.ID, Key: "goog-exclusive", Status: service.StatusActive, User: user, Group: exclusiveGroup, GroupID: &exclusiveGroup.ID},
+		"goog-free":      {ID: 13, UserID: user.ID, Key: "goog-free", Status: service.StatusActive, User: user, Group: freeGroup, GroupID: &freeGroup.ID},
+	}
+
+	cfg := &config.Config{RunMode: config.RunModeStandard}
+	settingSvc := service.NewSettingService(&stubAuthSettingRepo{
+		values: map[string]string{
+			service.SettingKeyFreeQuotaGroupIDs: "[201]",
+		},
+	}, cfg)
+	freeQuotaSvc := service.NewFreeQuotaService(&stubAuthFreeQuotaRepo{
+		available: map[int64]float64{201: 1.0},
+	}, settingSvc)
+
+	apiKeyService := service.NewAPIKeyService(
+		fakeAPIKeyRepo{
+			getByKey: func(_ context.Context, key string) (*service.APIKey, error) {
+				k, ok := keys[key]
+				if !ok {
+					return nil, service.ErrAPIKeyNotFound
+				}
+				clone := *k
+				return &clone, nil
+			},
+		},
+		nil, nil, nil, nil, nil, cfg,
+	)
+	apiKeyService.SetFreeQuotaService(freeQuotaSvc)
+
+	r := gin.New()
+	r.Use(APIKeyAuthWithSubscriptionGoogle(apiKeyService, nil, cfg))
+	r.GET("/v1beta/test", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"ok": true}) })
+
+	t.Run("non-free standard group returns Insufficient account balance", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/v1beta/test", nil)
+		req.Header.Set("x-goog-api-key", "goog-std")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusForbidden, rec.Code)
+		var resp googleErrorResponse
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+		require.Equal(t, "Insufficient account balance", resp.Error.Message)
+	})
+
+	t.Run("unassigned exclusive group still returns User is not allowed to use this group", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/v1beta/test", nil)
+		req.Header.Set("x-goog-api-key", "goog-exclusive")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusForbidden, rec.Code)
+		var resp googleErrorResponse
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+		require.Equal(t, "User is not allowed to use this group", resp.Error.Message)
+	})
+}

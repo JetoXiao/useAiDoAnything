@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/http"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/ctxkey"
 	"github.com/stretchr/testify/require"
 )
 
@@ -1650,4 +1652,36 @@ func TestOpenAIAccountRuntimeStats_TracksErrorRatePerModel(t *testing.T) {
 
 func int64PtrForTest(v int64) *int64 {
 	return &v
+}
+
+func TestOpenAIGatewayService_ShouldBypassOpenAIStickyAccount_KeepsHealthyStickyOverFailingOrUnknownCandidates(t *testing.T) {
+	ctx := context.Background()
+	svc := &OpenAIGatewayService{}
+	stickyID := int64(134)
+	failingID := int64(123)
+	model := "gpt-6.3-astra"
+
+	// Sticky account is healthy with ~12s TTFT (above 2.5s threshold, below 25s floor) and 0 error rate.
+	healthyTTFT := 12000
+	for range int(openAIStickyTTFTMinSamples) {
+		svc.ReportOpenAIAccountScheduleResultForModel(stickyID, model, true, &healthyTTFT)
+	}
+
+	// Candidate has no TTFT samples yet, or recently failed.
+	accounts := []Account{
+		{ID: stickyID, Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Status: StatusActive, Schedulable: true},
+		{ID: failingID, Platform: PlatformOpenAI, Type: AccountTypeOAuth, Status: StatusActive, Schedulable: true},
+	}
+
+	require.False(t, svc.shouldBypassOpenAIStickyAccount(stickyID, model, accounts, nil))
+
+	// Even if sticky exceeds 25s, a candidate with recent model failures or elevated error rate must not trigger bypass.
+	slowTTFT := 30000
+	for range int(openAIStickyTTFTMinSamples) {
+		svc.ReportOpenAIAccountScheduleResultForModel(stickyID, model, true, &slowTTFT)
+	}
+	failCtx := context.WithValue(ctx, ctxkey.RequestID, "recent-fail-1")
+	svc.RecordOpenAIAccountFailoverForModel(failCtx, &accounts[1], model, &UpstreamFailoverError{StatusCode: http.StatusServiceUnavailable})
+
+	require.False(t, svc.shouldBypassOpenAIStickyAccount(stickyID, model, accounts, nil))
 }

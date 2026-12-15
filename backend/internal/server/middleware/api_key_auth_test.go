@@ -872,3 +872,118 @@ func (r *stubUserSubscriptionRepo) IncrementUsage(ctx context.Context, id int64,
 func (r *stubUserSubscriptionRepo) BatchUpdateExpiredStatus(ctx context.Context) (int64, error) {
 	return 0, errors.New("not implemented")
 }
+
+type stubAuthFreeQuotaRepo struct {
+	service.FreeQuotaRepository
+	available map[int64]float64
+}
+
+func (r *stubAuthFreeQuotaRepo) GetAvailableForGroup(_ context.Context, _ int64, groupID int64) (float64, error) {
+	if r == nil || r.available == nil {
+		return 0, nil
+	}
+	return r.available[groupID], nil
+}
+
+type stubAuthSettingRepo struct {
+	service.SettingRepository
+	values map[string]string
+}
+
+func (r *stubAuthSettingRepo) GetMultiple(_ context.Context, _ []string) (map[string]string, error) {
+	if r == nil || r.values == nil {
+		return map[string]string{}, nil
+	}
+	return r.values, nil
+}
+
+func TestAPIKeyAuth_NegativeBalanceWithFreeQuota_Precedence(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	user := &service.User{
+		ID:            77,
+		Role:          service.RoleUser,
+		Status:        service.StatusActive,
+		Balance:       -0.09,
+		Concurrency:   3,
+		AllowedGroups: []int64{},
+	}
+	freeGroup := &service.Group{ID: 101, Name: "codex-lite", Status: service.StatusActive, Platform: service.PlatformOpenAI, Hydrated: true}
+	stdGroup := &service.Group{ID: 102, Name: "claude-lite", Status: service.StatusActive, Platform: service.PlatformAnthropic, Hydrated: true}
+	exclusiveGroup := &service.Group{ID: 103, Name: "vip-exclusive", Status: service.StatusActive, Platform: service.PlatformAnthropic, IsExclusive: true, Hydrated: true}
+
+	keys := map[string]*service.APIKey{
+		"key-std":       {ID: 1, UserID: user.ID, Key: "key-std", Status: service.StatusActive, User: user, Group: stdGroup, GroupID: &stdGroup.ID},
+		"key-free":      {ID: 2, UserID: user.ID, Key: "key-free", Status: service.StatusActive, User: user, Group: freeGroup, GroupID: &freeGroup.ID},
+		"key-exclusive": {ID: 3, UserID: user.ID, Key: "key-exclusive", Status: service.StatusActive, User: user, Group: exclusiveGroup, GroupID: &exclusiveGroup.ID},
+	}
+
+	apiKeyRepo := &stubApiKeyRepo{
+		getByKey: func(_ context.Context, key string) (*service.APIKey, error) {
+			k, ok := keys[key]
+			if !ok {
+				return nil, service.ErrAPIKeyNotFound
+			}
+			clone := *k
+			return &clone, nil
+		},
+	}
+
+	cfg := &config.Config{RunMode: config.RunModeStandard}
+	settingSvc := service.NewSettingService(&stubAuthSettingRepo{
+		values: map[string]string{
+			service.SettingKeyFreeQuotaGroupIDs: "[101]",
+		},
+	}, cfg)
+	freeQuotaSvc := service.NewFreeQuotaService(&stubAuthFreeQuotaRepo{
+		available: map[int64]float64{101: 1.0},
+	}, settingSvc)
+
+	apiKeyService := service.NewAPIKeyService(apiKeyRepo, nil, nil, nil, nil, nil, cfg)
+	apiKeyService.SetFreeQuotaService(freeQuotaSvc)
+
+	router := gin.New()
+	router.Use(gin.HandlerFunc(NewAPIKeyAuthMiddleware(apiKeyService, nil, cfg)))
+	router.POST("/v1/messages", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"ok": true}) })
+	router.POST("/v1/responses", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"ok": true}) })
+	router.GET("/v1/usage", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"ok": true}) })
+
+	t.Run("non-free standard group returns INSUFFICIENT_BALANCE instead of GROUP_NOT_ALLOWED", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
+		req.Header.Set("x-api-key", "key-std")
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusForbidden, w.Code)
+		require.Contains(t, w.Body.String(), "INSUFFICIENT_BALANCE")
+		require.NotContains(t, w.Body.String(), "GROUP_NOT_ALLOWED")
+	})
+
+	t.Run("free quota group succeeds even when paid balance is negative", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
+		req.Header.Set("x-api-key", "key-free")
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusOK, w.Code)
+	})
+
+	t.Run("usage endpoint succeeds for non-free key when negative balance", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/v1/usage", nil)
+		req.Header.Set("x-api-key", "key-std")
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusOK, w.Code)
+	})
+
+	t.Run("unassigned exclusive group still returns GROUP_NOT_ALLOWED", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
+		req.Header.Set("x-api-key", "key-exclusive")
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusForbidden, w.Code)
+		require.Contains(t, w.Body.String(), "GROUP_NOT_ALLOWED")
+	})
+}

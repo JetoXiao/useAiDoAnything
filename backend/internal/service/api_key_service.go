@@ -371,6 +371,18 @@ func (s *APIKeyService) CanUserUseGroup(ctx context.Context, user *User, group *
 	return user.CanBindGroup(group.ID, group.IsExclusive)
 }
 
+// CanUserAccessGroupPermission checks structural group access (e.g. exclusive group assignment)
+// without conflating zero/negative balance against non-free-quota groups.
+func (s *APIKeyService) CanUserAccessGroupPermission(ctx context.Context, user *User, group *Group) bool {
+	if user == nil || group == nil {
+		return true
+	}
+	if group.IsSubscriptionType() {
+		return true
+	}
+	return user.CanBindGroup(group.ID, group.IsExclusive)
+}
+
 // Create 创建API Key
 func (s *APIKeyService) Create(ctx context.Context, userID int64, req CreateAPIKeyRequest) (*APIKey, error) {
 	// 验证用户存在

@@ -140,11 +140,12 @@ func (s *OpenAIGatewayService) RecordOpenAIAccountStreamTransportFailureForModel
 
 func openAIModelFailureRequestKey(ctx context.Context, now time.Time) string {
 	if ctx != nil {
-		if clientRequestID, _ := ctx.Value(ctxkey.ClientRequestID).(string); strings.TrimSpace(clientRequestID) != "" {
-			return "client:" + strings.TrimSpace(clientRequestID)
-		}
+		// Prefer per-HTTP-request RequestID over session-level ClientRequestID so retries across requests trip the breaker.
 		if requestID, _ := ctx.Value(ctxkey.RequestID).(string); strings.TrimSpace(requestID) != "" {
 			return "local:" + strings.TrimSpace(requestID)
+		}
+		if clientRequestID, _ := ctx.Value(ctxkey.ClientRequestID).(string); strings.TrimSpace(clientRequestID) != "" {
+			return "client:" + strings.TrimSpace(clientRequestID)
 		}
 	}
 	return fmt.Sprintf("anonymous:%d", now.UnixNano())
@@ -238,6 +239,38 @@ func (s *OpenAIGatewayService) clearOpenAIAccountModelFailures(accountID int64, 
 	key := openAIAccountModelRuntimeKey{accountID: accountID, model: model}
 	s.openaiAccountModelFailureStates.Delete(key)
 	s.openaiAccountModelRuntimeBlockUntil.Delete(key)
+}
+
+func (s *OpenAIGatewayService) hasRecentOpenAIAccountModelFailure(accountID int64, model string) bool {
+	model = normalizeOpenAIAccountRuntimeModel(model)
+	if s == nil || accountID <= 0 || model == "" {
+		return false
+	}
+	key := openAIAccountModelRuntimeKey{accountID: accountID, model: model}
+	now := time.Now()
+	if value, ok := s.openaiAccountModelRuntimeBlockUntil.Load(key); ok {
+		if until, valid := value.(time.Time); valid && until.After(now) {
+			return true
+		}
+	}
+	value, ok := s.openaiAccountModelFailureStates.Load(key)
+	if !ok {
+		return false
+	}
+	state, ok := value.(*openAIAccountModelFailureState)
+	if !ok || state == nil {
+		return false
+	}
+	policy := runtimeBreakerPolicyFor(PlatformOpenAI, model)
+	cutoff := now.Add(-policy.Window)
+	state.mu.Lock()
+	defer state.mu.Unlock()
+	for _, failedAt := range state.requestTimes {
+		if !failedAt.Before(cutoff) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *OpenAIGatewayService) primeOpenAIAccountModelHalfOpen(key openAIAccountModelRuntimeKey, now time.Time) {

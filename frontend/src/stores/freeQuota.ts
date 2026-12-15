@@ -12,6 +12,7 @@ const EMPTY_SUMMARY: FreeQuotaSummary = {
 export const useFreeQuotaStore = defineStore('freeQuota', () => {
   const summary = ref<FreeQuotaSummary>({ ...EMPTY_SUMMARY })
   const loading = ref(false)
+  const loaded = ref(false)
   let activePromise: Promise<FreeQuotaSummary> | null = null
 
   async function fetchSummary(force = false): Promise<FreeQuotaSummary> {
@@ -24,6 +25,7 @@ export const useFreeQuotaStore = defineStore('freeQuota', () => {
       .getSummary()
       .then((data) => {
         summary.value = data || { ...EMPTY_SUMMARY }
+        loaded.value = true
         return summary.value
       })
       .catch((error) => {
@@ -49,6 +51,7 @@ export const useFreeQuotaStore = defineStore('freeQuota', () => {
       free_quota_amount: Number(summary.value.free_quota_amount || 0) + safeAmount,
       total_amount: balance + Number(summary.value.free_quota_amount || 0) + safeAmount
     }
+    loaded.value = true
   }
 
   function setBalanceAmount(balanceAmount: number) {
@@ -64,11 +67,13 @@ export const useFreeQuotaStore = defineStore('freeQuota', () => {
     activePromise = null
     summary.value = { ...EMPTY_SUMMARY }
     loading.value = false
+    loaded.value = false
   }
 
   return {
     summary,
     loading,
+    loaded,
     fetchSummary,
     applyTrialGrant,
     setBalanceAmount,

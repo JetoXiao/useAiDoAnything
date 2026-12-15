@@ -921,6 +921,7 @@ export default {
     welcomeMessage: '欢迎回来！这是您账户的概览。',
     platformEyebrow: 'OpenAI Platform 风格控制台',
     balance: '余额',
+    balanceBreakdown: '充值余额 {paid} · 免费额度 {free}（限指定分组）',
     apiKeys: 'API 密钥',
     todayRequests: '今日请求',
     todayCost: '今日消费',
@@ -8257,6 +8258,9 @@ export default {
       closeLabel: '关闭祝福'
     },
     currentBalance: '当前余额',
+    paidBalance: '充值余额',
+    freeQuotaBalance: '免费额度（限指定分组）',
+    totalBalance: '账户总额',
     groupFallback: '分组 #{id}',
     rechargeAccount: '充值账户',
     activeSubscription: '当前订阅',

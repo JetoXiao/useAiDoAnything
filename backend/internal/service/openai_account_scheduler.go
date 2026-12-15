@@ -36,6 +36,7 @@ const (
 	openAIStickyTTFTMinImprovementMs              = 750.0
 	openAIStickyTTFTMinImprovementRatio           = 1.25
 	openAIStickyTTFTUnknownAlternativeMs          = 10000.0
+	openAIStickyTTFTHealthyUnknownFloorMs         = 25000.0
 	openAILegacyTTFTTieBreakMinDifferenceMs       = 250.0
 )
 
@@ -434,6 +435,7 @@ func (s *OpenAIGatewayService) shouldBypassOpenAIStickyAccount(
 	if !ok || stickySamples < openAIStickyTTFTMinSamples || stickyTTFT < openAIStickyTTFTThresholdMs {
 		return false
 	}
+	stickyErrRate, _, _ := stats.snapshotForModel(stickyAccountID, requestedModel)
 
 	bestAlternativeTTFT := math.MaxFloat64
 	var bestAlternativeSamples int64
@@ -443,15 +445,28 @@ func (s *OpenAIGatewayService) shouldBypassOpenAIStickyAccount(
 		if account.ID == stickyAccountID || (isEligible != nil && !isEligible(account)) {
 			continue
 		}
+		if s.hasRecentOpenAIAccountModelFailure(account.ID, requestedModel) {
+			continue
+		}
+		candErrRate, _, _ := stats.snapshotForModel(account.ID, requestedModel)
+		if candErrRate > stickyErrRate+0.05 {
+			continue
+		}
 		ttft, samples, hasTTFT := stats.ttftSnapshotForModel(account.ID, requestedModel)
 		if !hasTTFT || samples < openAIStickyTTFTAlternativeMinSamples {
-			hasUnknownAlternative = true
+			if candErrRate == 0 {
+				hasUnknownAlternative = true
+			}
 			continue
 		}
 		if ttft < bestAlternativeTTFT {
 			bestAlternativeTTFT = ttft
 			bestAlternativeSamples = samples
 		}
+	}
+
+	if stickyErrRate == 0 && stickyTTFT < openAIStickyTTFTHealthyUnknownFloorMs {
+		hasUnknownAlternative = false
 	}
 
 	return shouldBypassOpenAIStickyTTFT(

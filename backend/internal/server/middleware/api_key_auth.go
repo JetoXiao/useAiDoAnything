@@ -115,7 +115,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		if abortIfAPIKeyGroupUnavailable(c, apiKey) {
 			return
 		}
-		if apiKey.Group != nil && !apiKeyService.CanUserUseGroup(c.Request.Context(), apiKey.User, apiKey.Group) {
+		if apiKey.Group != nil && !apiKeyService.CanUserAccessGroupPermission(c.Request.Context(), apiKey.User, apiKey.Group) {
 			AbortWithError(c, 403, "GROUP_NOT_ALLOWED", "User is not allowed to use this group")
 			return
 		}
@@ -208,6 +208,10 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 				// 非订阅模式 或 订阅模式但 subscriptionService 未注入：回退到余额检查
 				if !apiKeyService.HasBillableCredit(c.Request.Context(), apiKey.User, apiKey.Group) {
 					AbortWithError(c, 403, "INSUFFICIENT_BALANCE", "Insufficient account balance")
+					return
+				}
+				if apiKey.Group != nil && !apiKeyService.CanUserUseGroup(c.Request.Context(), apiKey.User, apiKey.Group) {
+					AbortWithError(c, 403, "GROUP_NOT_ALLOWED", "User is not allowed to use this group")
 					return
 				}
 			}

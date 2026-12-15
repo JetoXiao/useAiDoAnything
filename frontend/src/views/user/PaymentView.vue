@@ -48,8 +48,20 @@
                     </p>
                     <div class="mt-5 grid gap-3 sm:grid-cols-2">
                       <div class="rounded-2xl border border-gray-200/80 bg-white/70 p-5 shadow-sm backdrop-blur dark:border-dark-700 dark:bg-dark-800/70">
-                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ t('payment.currentBalance') }}</p>
-                        <p class="mt-2 text-4xl font-black text-gray-950 dark:text-white">{{ formatUsdBalance(user?.balance || 0) }}</p>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">
+                          {{ freeQuotaAmount > 0 ? t('payment.paidBalance') : t('payment.currentBalance') }}
+                        </p>
+                        <p class="mt-2 text-4xl font-black text-gray-950 dark:text-white">{{ formatUsdBalance(paidBalance) }}</p>
+                        <div v-if="freeQuotaAmount > 0" class="mt-3 space-y-1 border-t border-gray-200/70 pt-2.5 text-xs dark:border-dark-700/70">
+                          <div class="flex items-center justify-between gap-2 text-gray-600 dark:text-gray-300">
+                            <span>{{ t('payment.freeQuotaBalance') }}</span>
+                            <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ formatUsdBalance(freeQuotaAmount) }}</span>
+                          </div>
+                          <div class="flex items-center justify-between gap-2 text-gray-600 dark:text-gray-300">
+                            <span>{{ t('payment.totalBalance') }}</span>
+                            <span class="font-semibold text-gray-900 dark:text-white">{{ formatUsdBalance(totalBalance) }}</span>
+                          </div>
+                        </div>
                         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ user?.username || t('payment.rechargeAccount') }}</p>
                       </div>
                       <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm dark:border-emerald-900/50 dark:bg-emerald-900/20">
@@ -589,6 +601,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { usePaymentStore } from '@/stores/payment'
 import { useSubscriptionStore } from '@/stores/subscriptions'
+import { useFreeQuotaStore } from '@/stores/freeQuota'
 import { useAppStore } from '@/stores'
 import { paymentAPI } from '@/api/payment'
 import { extractApiErrorMessage, extractI18nErrorMessage } from '@/utils/apiError'
@@ -633,6 +646,10 @@ const router = useRouter()
 const authStore = useAuthStore()
 const paymentStore = usePaymentStore()
 const subscriptionStore = useSubscriptionStore()
+const freeQuotaStore = useFreeQuotaStore()
+const paidBalance = computed(() => (freeQuotaStore.loaded ? freeQuotaStore.summary.balance_amount : (user.value?.balance ?? 0)))
+const freeQuotaAmount = computed(() => (freeQuotaStore.loaded ? freeQuotaStore.summary.free_quota_amount : 0))
+const totalBalance = computed(() => (freeQuotaStore.loaded ? freeQuotaStore.summary.total_amount : (user.value?.balance ?? 0)))
 const showBlessing = ref(false)
 const blessingOrderKey = ref<string | number>('')
 const appStore = useAppStore()
@@ -828,6 +845,7 @@ function onPaymentSuccess() {
   blessingOrderKey.value = paymentState.value.orderId || paymentState.value.outTradeNo
   showBlessing.value = true
   authStore.refreshUser()
+  freeQuotaStore.fetchSummary(true).catch(() => {})
   if (paymentState.value.orderType === 'subscription') {
     subscriptionStore.fetchActiveSubscriptions(true).catch(() => {})
   }
@@ -1109,6 +1127,7 @@ function formatRechargePaymentAmount(value: number): string {
 }
 
 function formatUsdBalance(value: number): string {
+  const normalized = Object.is(value, -0) || Math.abs(value) < 0.005 ? 0 : value
   try {
     return new Intl.NumberFormat(localeCode.value || undefined, {
       style: 'currency',
@@ -1116,9 +1135,10 @@ function formatUsdBalance(value: number): string {
       currencyDisplay: 'narrowSymbol',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(value)
+    }).format(normalized)
   } catch {
-    return `$${value.toFixed(2)}`
+    const abs = Math.abs(normalized).toFixed(2)
+    return normalized < 0 ? `-$${abs}` : `$${abs}`
   }
 }
 
@@ -1556,6 +1576,7 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
       blessingOrderKey.value = result.order_id || result.out_trade_no || `balance-${Date.now()}`
       showBlessing.value = true
       authStore.refreshUser()
+  freeQuotaStore.fetchSummary(true).catch(() => {})
       if (orderType === 'subscription') {
         selectedPlan.value = null
         subscriptionStore.fetchActiveSubscriptions(true).catch(() => {})
@@ -1904,7 +1925,8 @@ onMounted(async () => {
     }
   } catch (err: unknown) { appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))) }
   finally { loading.value = false }
-  // Fetch active subscriptions (uses cache, non-blocking)
+  // Fetch active subscriptions & free quota summary (non-blocking)
   subscriptionStore.fetchActiveSubscriptions().catch(() => {})
+  freeQuotaStore.fetchSummary().catch(() => {})
 })
 </script>

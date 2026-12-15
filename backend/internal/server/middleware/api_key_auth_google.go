@@ -40,11 +40,6 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 			abortWithGoogleError(c, 500, "Failed to validate API key")
 			return
 		}
-		if apiKey.Group != nil && !apiKeyService.CanUserUseGroup(c.Request.Context(), apiKey.User, apiKey.Group) {
-			abortWithGoogleError(c, 403, "User is not allowed to use this group")
-			return
-		}
-
 		if !apiKey.IsActive() {
 			abortWithGoogleError(c, 401, "API key is disabled")
 			return
@@ -59,6 +54,10 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 		}
 		if _, message, ok := validateAPIKeyGroupAvailable(apiKey); !ok {
 			abortWithGoogleError(c, 403, message)
+			return
+		}
+		if apiKey.Group != nil && !apiKeyService.CanUserAccessGroupPermission(c.Request.Context(), apiKey.User, apiKey.Group) {
+			abortWithGoogleError(c, 403, "User is not allowed to use this group")
 			return
 		}
 
@@ -109,6 +108,10 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 		} else {
 			if !apiKeyService.HasBillableCredit(c.Request.Context(), apiKey.User, apiKey.Group) {
 				abortWithGoogleError(c, 403, "Insufficient account balance")
+				return
+			}
+			if apiKey.Group != nil && !apiKeyService.CanUserUseGroup(c.Request.Context(), apiKey.User, apiKey.Group) {
+				abortWithGoogleError(c, 403, "User is not allowed to use this group")
 				return
 			}
 		}

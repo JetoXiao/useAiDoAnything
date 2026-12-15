@@ -11,8 +11,10 @@
         </div>
         <div>
           <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('dashboard.balance') }}</p>
-          <p class="text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-300">${{ formatBalance(displayBalance ?? balance) }}</p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('common.available') }}</p>
+          <p class="text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-300">{{ formatUsd(displayBalance ?? balance) }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            {{ (freeQuota ?? 0) > 0 ? t('dashboard.balanceBreakdown', { paid: formatUsd(balance), free: formatUsd(freeQuota ?? 0) }) : t('common.available') }}
+          </p>
         </div>
       </div>
     </div>
@@ -192,6 +194,7 @@ const props = defineProps<{
   stats: UserStatsType
   balance: number
   displayBalance?: number
+  freeQuota?: number
   isSimple: boolean
 }>()
 const { t } = useI18n()
@@ -254,6 +257,12 @@ const formatBalance = (b: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   }).format(b)
+
+const formatUsd = (value: number) => {
+  const normalized = Object.is(value, -0) || Math.abs(value) < 0.005 ? 0 : value
+  const formatted = formatBalance(Math.abs(normalized))
+  return normalized < 0 ? `-$${formatted}` : `$${formatted}`
+}
 
 const formatNumber = (n: number) => n.toLocaleString()
 const formatCost = (c: number) => c.toFixed(4)

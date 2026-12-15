@@ -921,6 +921,7 @@ export default {
     welcomeMessage: "Welcome back! Here's an overview of your account.",
     platformEyebrow: 'OpenAI Platform style dashboard',
     balance: 'Balance',
+    balanceBreakdown: 'Paid {paid} · Free Quota {free} (specific groups)',
     apiKeys: 'API Keys',
     todayRequests: 'Today Requests',
     todayCost: 'Today Cost',
@@ -8077,6 +8078,9 @@ export default {
       closeLabel: 'Close this wish'
     },
     currentBalance: 'Current Balance',
+    paidBalance: 'Paid Balance',
+    freeQuotaBalance: 'Free Quota (specific groups)',
+    totalBalance: 'Total Balance',
     groupFallback: 'Group #{id}',
     rechargeAccount: 'Recharge Account',
     activeSubscription: 'Active Subscription',
