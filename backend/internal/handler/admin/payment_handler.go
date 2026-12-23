@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"fmt"
+	"os"
 	"strconv"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
@@ -53,6 +55,48 @@ func (h *PaymentHandler) MarkInvoiceDelivered(c *gin.Context) {
 		return
 	}
 	response.Success(c, gin.H{"message": "delivered"})
+}
+
+func (h *PaymentHandler) UploadInvoiceFile(c *gin.Context) {
+	id, ok := parseIDParam(c, "id")
+	if !ok {
+		return
+	}
+	file, err := c.FormFile("file")
+	if err != nil {
+		response.BadRequest(c, "invoice file is required")
+		return
+	}
+	opened, err := file.Open()
+	if err != nil {
+		response.BadRequest(c, "cannot open invoice file")
+		return
+	}
+	defer opened.Close()
+	dataDir := os.Getenv("DATA_DIR")
+	if dataDir == "" {
+		dataDir = "/app/data"
+	}
+	if err := h.paymentService.SaveInvoiceFile(c.Request.Context(), id, opened, file.Filename, file.Size, dataDir); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{"message": "uploaded"})
+}
+
+func (h *PaymentHandler) DownloadInvoice(c *gin.Context) {
+	id, ok := parseIDParam(c, "id")
+	if !ok {
+		return
+	}
+	file, err := h.paymentService.GetInvoiceFile(c.Request.Context(), id, 0, true)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, file.Name))
+	c.Header("Content-Length", strconv.FormatInt(file.Size, 10))
+	c.File(file.Path)
 }
 
 // NewPaymentHandler creates a new admin PaymentHandler.

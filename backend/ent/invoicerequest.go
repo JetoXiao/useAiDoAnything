@@ -43,6 +43,14 @@ type InvoiceRequest struct {
 	Phone *string `json:"phone,omitempty"`
 	// AdminNote holds the value of the "admin_note" field.
 	AdminNote *string `json:"admin_note,omitempty"`
+	// FilePath holds the value of the "file_path" field.
+	FilePath *string `json:"file_path,omitempty"`
+	// FileName holds the value of the "file_name" field.
+	FileName *string `json:"file_name,omitempty"`
+	// FileSize holds the value of the "file_size" field.
+	FileSize *int64 `json:"file_size,omitempty"`
+	// UploadedAt holds the value of the "uploaded_at" field.
+	UploadedAt *time.Time `json:"uploaded_at,omitempty"`
 	// DeliveredAt holds the value of the "delivered_at" field.
 	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
 	// DeliveredBy holds the value of the "delivered_by" field.
@@ -61,11 +69,11 @@ func (*InvoiceRequest) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case invoicerequest.FieldTotalAmount, invoicerequest.FieldFeeRate, invoicerequest.FieldFeeAmount:
 			values[i] = new(sql.NullFloat64)
-		case invoicerequest.FieldID, invoicerequest.FieldUserID, invoicerequest.FieldPaymentOrderID, invoicerequest.FieldDeliveredBy:
+		case invoicerequest.FieldID, invoicerequest.FieldUserID, invoicerequest.FieldPaymentOrderID, invoicerequest.FieldFileSize, invoicerequest.FieldDeliveredBy:
 			values[i] = new(sql.NullInt64)
-		case invoicerequest.FieldStatus, invoicerequest.FieldInvoiceCompany, invoicerequest.FieldInvoiceItem, invoicerequest.FieldTitle, invoicerequest.FieldTaxNumber, invoicerequest.FieldEmail, invoicerequest.FieldPhone, invoicerequest.FieldAdminNote:
+		case invoicerequest.FieldStatus, invoicerequest.FieldInvoiceCompany, invoicerequest.FieldInvoiceItem, invoicerequest.FieldTitle, invoicerequest.FieldTaxNumber, invoicerequest.FieldEmail, invoicerequest.FieldPhone, invoicerequest.FieldAdminNote, invoicerequest.FieldFilePath, invoicerequest.FieldFileName:
 			values[i] = new(sql.NullString)
-		case invoicerequest.FieldDeliveredAt, invoicerequest.FieldCreatedAt, invoicerequest.FieldUpdatedAt:
+		case invoicerequest.FieldUploadedAt, invoicerequest.FieldDeliveredAt, invoicerequest.FieldCreatedAt, invoicerequest.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -168,6 +176,34 @@ func (_m *InvoiceRequest) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AdminNote = new(string)
 				*_m.AdminNote = value.String
+			}
+		case invoicerequest.FieldFilePath:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field file_path", values[i])
+			} else if value.Valid {
+				_m.FilePath = new(string)
+				*_m.FilePath = value.String
+			}
+		case invoicerequest.FieldFileName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field file_name", values[i])
+			} else if value.Valid {
+				_m.FileName = new(string)
+				*_m.FileName = value.String
+			}
+		case invoicerequest.FieldFileSize:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field file_size", values[i])
+			} else if value.Valid {
+				_m.FileSize = new(int64)
+				*_m.FileSize = value.Int64
+			}
+		case invoicerequest.FieldUploadedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field uploaded_at", values[i])
+			} else if value.Valid {
+				_m.UploadedAt = new(time.Time)
+				*_m.UploadedAt = value.Time
 			}
 		case invoicerequest.FieldDeliveredAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -274,6 +310,26 @@ func (_m *InvoiceRequest) String() string {
 	if v := _m.AdminNote; v != nil {
 		builder.WriteString("admin_note=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.FilePath; v != nil {
+		builder.WriteString("file_path=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.FileName; v != nil {
+		builder.WriteString("file_name=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.FileSize; v != nil {
+		builder.WriteString("file_size=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.UploadedAt; v != nil {
+		builder.WriteString("uploaded_at=")
+		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
 	if v := _m.DeliveredAt; v != nil {

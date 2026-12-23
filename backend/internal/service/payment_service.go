@@ -32,6 +32,7 @@ type InvoiceEligibleOrder struct {
 type InvoiceRequestInput struct {
 	OrderIDs    []int64 `json:"order_ids"`
 	PaymentType string  `json:"payment_type"`
+	InvoiceItem string  `json:"invoice_item"`
 	Title       string  `json:"title"`
 	TaxNumber   string  `json:"tax_number"`
 	Email       string  `json:"email"`

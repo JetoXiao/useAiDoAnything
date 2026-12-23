@@ -1,0 +1,4 @@
+ALTER TABLE invoice_requests ADD COLUMN IF NOT EXISTS file_path TEXT;
+ALTER TABLE invoice_requests ADD COLUMN IF NOT EXISTS file_name VARCHAR(255);
+ALTER TABLE invoice_requests ADD COLUMN IF NOT EXISTS file_size BIGINT;
+ALTER TABLE invoice_requests ADD COLUMN IF NOT EXISTS uploaded_at TIMESTAMPTZ;

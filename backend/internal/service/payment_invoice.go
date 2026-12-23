@@ -3,7 +3,10 @@ package service
 import (
 	"context"
 	"fmt"
+	"io"
 	"math"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -23,6 +26,8 @@ const (
 	invoiceCompanyNotice         = "随机商贸公司（实际开票公司以票面为准）"
 )
 
+var invoiceSubItems = []string{"技术服务费", "软件服务费", "信息技术服务", "AI订阅服务费"}
+
 type CreateInvoicePaymentContext struct {
 	ClientIP  string
 	IsMobile  bool
@@ -40,6 +45,21 @@ type AdminInvoiceRequest struct {
 	*dbent.InvoiceRequest
 	UserEmail string  `json:"user_email"`
 	OrderIDs  []int64 `json:"order_ids"`
+}
+
+type InvoiceHistoryItem struct {
+	InvoiceRequestResult
+	CreatedAt   time.Time  `json:"created_at"`
+	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
+	FileName    string     `json:"file_name,omitempty"`
+	FileSize    int64      `json:"file_size,omitempty"`
+	HasFile     bool       `json:"has_file"`
+}
+
+type InvoiceFile struct {
+	Name string
+	Size int64
+	Path string
 }
 
 func (s *PaymentService) GetInvoiceEligibleOrders(ctx context.Context, userID int64) ([]InvoiceEligibleOrder, error) {
@@ -93,12 +113,18 @@ func (s *PaymentService) GetInvoiceEligibleOrders(ctx context.Context, userID in
 }
 
 func (s *PaymentService) CreateInvoiceRequest(ctx context.Context, userID int64, input InvoiceRequestInput, pc CreateInvoicePaymentContext) (*InvoiceSubmissionResult, error) {
+	if input.PaymentType != payment.TypeAlipay {
+		return nil, infraerrors.BadRequest("INVOICE_PAYMENT_TYPE_UNSUPPORTED", "invoice service fee only supports Alipay")
+	}
+	if !psSliceContains(invoiceSubItems, strings.TrimSpace(input.InvoiceItem)) {
+		return nil, infraerrors.BadRequest("INVALID_INVOICE_ITEM", "invalid invoice sub-item")
+	}
 	if len(input.OrderIDs) == 0 || len(input.OrderIDs) > 100 {
 		return nil, infraerrors.BadRequest("INVALID_INVOICE_ORDERS", "select between 1 and 100 orders")
 	}
 	input.Title, input.TaxNumber, input.Email, input.Phone = strings.TrimSpace(input.Title), strings.TrimSpace(input.TaxNumber), strings.TrimSpace(input.Email), strings.TrimSpace(input.Phone)
-	if input.Title == "" || input.TaxNumber == "" || input.Email == "" {
-		return nil, infraerrors.BadRequest("INVALID_INVOICE_INFO", "invoice title, tax number and email are required")
+	if input.Title == "" || input.TaxNumber == "" {
+		return nil, infraerrors.BadRequest("INVALID_INVOICE_INFO", "invoice title and tax number are required")
 	}
 	ids := append([]int64(nil), input.OrderIDs...)
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
@@ -136,7 +162,7 @@ func (s *PaymentService) CreateInvoiceRequest(ctx context.Context, userID int64,
 	total = math.Round(total*100) / 100
 	rate := invoiceFeeRate(total)
 	fee := math.Round(total*rate) / 100
-	req, err := tx.InvoiceRequest.Create().SetUserID(userID).SetStatus(InvoiceStatusAwaitingPayment).SetTotalAmount(total).SetFeeRate(rate).SetFeeAmount(fee).SetInvoiceCompany(invoiceCompanyNotice).SetInvoiceItem(invoiceItemName).SetTitle(input.Title).SetTaxNumber(input.TaxNumber).SetEmail(input.Email).SetNillablePhone(psNilIfEmpty(input.Phone)).Save(ctx)
+	req, err := tx.InvoiceRequest.Create().SetUserID(userID).SetStatus(InvoiceStatusAwaitingPayment).SetTotalAmount(total).SetFeeRate(rate).SetFeeAmount(fee).SetInvoiceCompany(invoiceCompanyNotice).SetInvoiceItem(strings.TrimSpace(input.InvoiceItem)).SetTitle(input.Title).SetTaxNumber(input.TaxNumber).SetEmail(input.Email).SetNillablePhone(psNilIfEmpty(input.Phone)).Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("create invoice request: %w", err)
 	}
@@ -161,7 +187,99 @@ func (s *PaymentService) CreateInvoiceRequest(ctx context.Context, userID int64,
 	if err != nil {
 		return nil, err
 	}
-	return &InvoiceSubmissionResult{Invoice: InvoiceRequestResult{ID: req.ID, Status: req.Status, TotalAmount: total, FeeRate: rate, FeeAmount: fee, PayableAmount: fee, InvoiceCompany: invoiceCompanyNotice, InvoiceItem: invoiceItemName, OrderIDs: ids}, Payment: paymentResp}, nil
+	return &InvoiceSubmissionResult{Invoice: InvoiceRequestResult{ID: req.ID, Status: req.Status, TotalAmount: total, FeeRate: rate, FeeAmount: fee, PayableAmount: fee, InvoiceCompany: invoiceCompanyNotice, InvoiceItem: strings.TrimSpace(input.InvoiceItem), OrderIDs: ids}, Payment: paymentResp}, nil
+}
+
+func (s *PaymentService) ListUserInvoiceRequests(ctx context.Context, userID int64) ([]InvoiceHistoryItem, error) {
+	rows, err := s.entClient.InvoiceRequest.Query().Where(invoicerequest.UserIDEQ(userID)).Order(dbent.Desc(invoicerequest.FieldCreatedAt)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]InvoiceHistoryItem, 0, len(rows))
+	for _, row := range rows {
+		ids, _ := s.entClient.InvoiceRequestOrder.Query().Where(invoicerequestorder.InvoiceRequestIDEQ(row.ID)).Select(invoicerequestorder.FieldPaymentOrderID).Ints(ctx)
+		orderIDs := make([]int64, 0, len(ids))
+		for _, id := range ids {
+			orderIDs = append(orderIDs, int64(id))
+		}
+		item := InvoiceHistoryItem{InvoiceRequestResult: InvoiceRequestResult{ID: row.ID, Status: row.Status, TotalAmount: row.TotalAmount, FeeRate: row.FeeRate, FeeAmount: row.FeeAmount, PayableAmount: row.FeeAmount, InvoiceCompany: row.InvoiceCompany, InvoiceItem: row.InvoiceItem, OrderIDs: orderIDs}, CreatedAt: row.CreatedAt, DeliveredAt: row.DeliveredAt}
+		if row.FileName != nil {
+			item.FileName = *row.FileName
+			item.HasFile = row.FilePath != nil
+		}
+		if row.FileSize != nil {
+			item.FileSize = *row.FileSize
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+func (s *PaymentService) SaveInvoiceFile(ctx context.Context, id int64, reader io.Reader, fileName string, size int64, dataDir string) error {
+	if size <= 0 || size > 20<<20 {
+		return infraerrors.BadRequest("INVALID_INVOICE_FILE", "invoice file must be between 1 byte and 20 MB")
+	}
+	clean := filepath.Base(strings.TrimSpace(fileName))
+	if clean == "." || clean == "" {
+		return infraerrors.BadRequest("INVALID_INVOICE_FILE", "invoice file name is required")
+	}
+	ext := filepath.Ext(clean)
+	if !psSliceContains([]string{".pdf", ".png", ".jpg", ".jpeg"}, strings.ToLower(ext)) {
+		return infraerrors.BadRequest("INVALID_INVOICE_FILE", "only PDF, PNG or JPG files are supported")
+	}
+	if err := os.MkdirAll(filepath.Join(dataDir, "invoices"), 0o750); err != nil {
+		return err
+	}
+	path := filepath.Join(dataDir, "invoices", fmt.Sprintf("%d_%d%s", id, time.Now().UnixNano(), ext))
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o640)
+	if err != nil {
+		return err
+	}
+	_, copyErr := io.Copy(f, io.LimitReader(reader, 20<<20+1))
+	closeErr := f.Close()
+	if copyErr != nil {
+		_ = os.Remove(path)
+		return copyErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(path)
+		return closeErr
+	}
+	stat, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if stat.Size() > 20<<20 {
+		_ = os.Remove(path)
+		return infraerrors.BadRequest("INVALID_INVOICE_FILE", "invoice file must be at most 20 MB")
+	}
+	now := time.Now()
+	_, err = s.entClient.InvoiceRequest.UpdateOneID(id).SetFilePath(path).SetFileName(clean).SetFileSize(stat.Size()).SetUploadedAt(now).Save(ctx)
+	if err != nil {
+		_ = os.Remove(path)
+	}
+	return err
+}
+
+func (s *PaymentService) GetInvoiceFile(ctx context.Context, id, userID int64, isAdmin bool) (*InvoiceFile, error) {
+	row, err := s.entClient.InvoiceRequest.Get(ctx, id)
+	if err != nil {
+		return nil, infraerrors.NotFound("INVOICE_NOT_FOUND", "invoice request not found")
+	}
+	if !isAdmin && row.UserID != userID {
+		return nil, infraerrors.Forbidden("FORBIDDEN", "no permission for this invoice")
+	}
+	if row.FilePath == nil || row.FileName == nil {
+		return nil, infraerrors.NotFound("INVOICE_FILE_NOT_READY", "invoice file is not available yet")
+	}
+	if _, err := os.Stat(*row.FilePath); err != nil {
+		return nil, infraerrors.NotFound("INVOICE_FILE_NOT_READY", "invoice file is not available yet")
+	}
+	size := int64(0)
+	if row.FileSize != nil {
+		size = *row.FileSize
+	}
+	return &InvoiceFile{Name: *row.FileName, Size: size, Path: *row.FilePath}, nil
 }
 
 func (s *PaymentService) ExecuteInvoiceFulfillment(ctx context.Context, oid int64) error {
@@ -224,6 +342,13 @@ func (s *PaymentService) ListInvoiceRequests(ctx context.Context, status string,
 }
 
 func (s *PaymentService) MarkInvoiceDelivered(ctx context.Context, id, adminID int64, note string) error {
+	row, err := s.entClient.InvoiceRequest.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if row.FilePath == nil {
+		return infraerrors.BadRequest("INVOICE_FILE_REQUIRED", "upload the invoice file before marking it delivered")
+	}
 	now := time.Now()
 	count, err := s.entClient.InvoiceRequest.Update().Where(invoicerequest.IDEQ(id), invoicerequest.StatusEQ(InvoiceStatusPending)).SetStatus(InvoiceStatusDelivered).SetDeliveredAt(now).SetDeliveredBy(adminID).SetNillableAdminNote(psNilIfEmpty(strings.TrimSpace(note))).Save(ctx)
 	if err != nil {
@@ -233,4 +358,93 @@ func (s *PaymentService) MarkInvoiceDelivered(ctx context.Context, id, adminID i
 		return infraerrors.Conflict("INVALID_INVOICE_STATUS", "only pending invoice requests can be delivered")
 	}
 	return nil
+}
+
+func (s *PaymentService) ListUserInvoiceRequestsLegacy(ctx context.Context, userID int64) ([]InvoiceHistoryItem, error) {
+	rows, err := s.entClient.InvoiceRequest.Query().Where(invoicerequest.UserIDEQ(userID)).Order(dbent.Desc(invoicerequest.FieldCreatedAt)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]InvoiceHistoryItem, 0, len(rows))
+	for _, row := range rows {
+		ids, _ := s.entClient.InvoiceRequestOrder.Query().Where(invoicerequestorder.InvoiceRequestIDEQ(row.ID)).Select(invoicerequestorder.FieldPaymentOrderID).Ints(ctx)
+		orderIDs := make([]int64, 0, len(ids))
+		for _, id := range ids {
+			orderIDs = append(orderIDs, int64(id))
+		}
+		item := InvoiceHistoryItem{InvoiceRequestResult: InvoiceRequestResult{ID: row.ID, Status: row.Status, TotalAmount: row.TotalAmount, FeeRate: row.FeeRate, FeeAmount: row.FeeAmount, PayableAmount: row.FeeAmount, InvoiceCompany: row.InvoiceCompany, InvoiceItem: row.InvoiceItem, OrderIDs: orderIDs}, CreatedAt: row.CreatedAt, DeliveredAt: row.DeliveredAt}
+		if row.FileName != nil {
+			item.FileName = *row.FileName
+			item.HasFile = row.FilePath != nil
+		}
+		if row.FileSize != nil {
+			item.FileSize = *row.FileSize
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+func (s *PaymentService) SaveInvoiceFileLegacy(ctx context.Context, id int64, reader io.Reader, fileName string, size int64, dataDir string) error {
+	if size <= 0 || size > 20<<20 {
+		return infraerrors.BadRequest("INVALID_INVOICE_FILE", "invoice file must be between 1 byte and 20 MB")
+	}
+	clean := filepath.Base(strings.TrimSpace(fileName))
+	ext := filepath.Ext(clean)
+	if clean == "." || clean == "" || !psSliceContains([]string{".pdf", ".png", ".jpg", ".jpeg"}, strings.ToLower(ext)) {
+		return infraerrors.BadRequest("INVALID_INVOICE_FILE", "only PDF, PNG or JPG files are supported")
+	}
+	if err := os.MkdirAll(filepath.Join(dataDir, "invoices"), 0o750); err != nil {
+		return err
+	}
+	path := filepath.Join(dataDir, "invoices", fmt.Sprintf("%d_%d%s", id, time.Now().UnixNano(), ext))
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o640)
+	if err != nil {
+		return err
+	}
+	_, copyErr := io.Copy(f, io.LimitReader(reader, 20<<20+1))
+	closeErr := f.Close()
+	if copyErr != nil {
+		_ = os.Remove(path)
+		return copyErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(path)
+		return closeErr
+	}
+	stat, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if stat.Size() > 20<<20 {
+		_ = os.Remove(path)
+		return infraerrors.BadRequest("INVALID_INVOICE_FILE", "invoice file must be at most 20 MB")
+	}
+	now := time.Now()
+	_, err = s.entClient.InvoiceRequest.UpdateOneID(id).SetFilePath(path).SetFileName(clean).SetFileSize(stat.Size()).SetUploadedAt(now).Save(ctx)
+	if err != nil {
+		_ = os.Remove(path)
+	}
+	return err
+}
+
+func (s *PaymentService) GetInvoiceFileLegacy(ctx context.Context, id, userID int64, isAdmin bool) (*InvoiceFile, error) {
+	row, err := s.entClient.InvoiceRequest.Get(ctx, id)
+	if err != nil {
+		return nil, infraerrors.NotFound("INVOICE_NOT_FOUND", "invoice request not found")
+	}
+	if !isAdmin && row.UserID != userID {
+		return nil, infraerrors.Forbidden("FORBIDDEN", "no permission for this invoice")
+	}
+	if row.FilePath == nil || row.FileName == nil {
+		return nil, infraerrors.NotFound("INVOICE_FILE_NOT_READY", "invoice file is not available yet")
+	}
+	if _, err := os.Stat(*row.FilePath); err != nil {
+		return nil, infraerrors.NotFound("INVOICE_FILE_NOT_READY", "invoice file is not available yet")
+	}
+	size := int64(0)
+	if row.FileSize != nil {
+		size = *row.FileSize
+	}
+	return &InvoiceFile{Name: *row.FileName, Size: size, Path: *row.FilePath}, nil
 }

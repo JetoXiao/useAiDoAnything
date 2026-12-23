@@ -263,6 +263,93 @@ func (_u *InvoiceRequestUpdate) ClearAdminNote() *InvoiceRequestUpdate {
 	return _u
 }
 
+// SetFilePath sets the "file_path" field.
+func (_u *InvoiceRequestUpdate) SetFilePath(v string) *InvoiceRequestUpdate {
+	_u.mutation.SetFilePath(v)
+	return _u
+}
+
+// SetNillableFilePath sets the "file_path" field if the given value is not nil.
+func (_u *InvoiceRequestUpdate) SetNillableFilePath(v *string) *InvoiceRequestUpdate {
+	if v != nil {
+		_u.SetFilePath(*v)
+	}
+	return _u
+}
+
+// ClearFilePath clears the value of the "file_path" field.
+func (_u *InvoiceRequestUpdate) ClearFilePath() *InvoiceRequestUpdate {
+	_u.mutation.ClearFilePath()
+	return _u
+}
+
+// SetFileName sets the "file_name" field.
+func (_u *InvoiceRequestUpdate) SetFileName(v string) *InvoiceRequestUpdate {
+	_u.mutation.SetFileName(v)
+	return _u
+}
+
+// SetNillableFileName sets the "file_name" field if the given value is not nil.
+func (_u *InvoiceRequestUpdate) SetNillableFileName(v *string) *InvoiceRequestUpdate {
+	if v != nil {
+		_u.SetFileName(*v)
+	}
+	return _u
+}
+
+// ClearFileName clears the value of the "file_name" field.
+func (_u *InvoiceRequestUpdate) ClearFileName() *InvoiceRequestUpdate {
+	_u.mutation.ClearFileName()
+	return _u
+}
+
+// SetFileSize sets the "file_size" field.
+func (_u *InvoiceRequestUpdate) SetFileSize(v int64) *InvoiceRequestUpdate {
+	_u.mutation.ResetFileSize()
+	_u.mutation.SetFileSize(v)
+	return _u
+}
+
+// SetNillableFileSize sets the "file_size" field if the given value is not nil.
+func (_u *InvoiceRequestUpdate) SetNillableFileSize(v *int64) *InvoiceRequestUpdate {
+	if v != nil {
+		_u.SetFileSize(*v)
+	}
+	return _u
+}
+
+// AddFileSize adds value to the "file_size" field.
+func (_u *InvoiceRequestUpdate) AddFileSize(v int64) *InvoiceRequestUpdate {
+	_u.mutation.AddFileSize(v)
+	return _u
+}
+
+// ClearFileSize clears the value of the "file_size" field.
+func (_u *InvoiceRequestUpdate) ClearFileSize() *InvoiceRequestUpdate {
+	_u.mutation.ClearFileSize()
+	return _u
+}
+
+// SetUploadedAt sets the "uploaded_at" field.
+func (_u *InvoiceRequestUpdate) SetUploadedAt(v time.Time) *InvoiceRequestUpdate {
+	_u.mutation.SetUploadedAt(v)
+	return _u
+}
+
+// SetNillableUploadedAt sets the "uploaded_at" field if the given value is not nil.
+func (_u *InvoiceRequestUpdate) SetNillableUploadedAt(v *time.Time) *InvoiceRequestUpdate {
+	if v != nil {
+		_u.SetUploadedAt(*v)
+	}
+	return _u
+}
+
+// ClearUploadedAt clears the value of the "uploaded_at" field.
+func (_u *InvoiceRequestUpdate) ClearUploadedAt() *InvoiceRequestUpdate {
+	_u.mutation.ClearUploadedAt()
+	return _u
+}
+
 // SetDeliveredAt sets the "delivered_at" field.
 func (_u *InvoiceRequestUpdate) SetDeliveredAt(v time.Time) *InvoiceRequestUpdate {
 	_u.mutation.SetDeliveredAt(v)
@@ -394,6 +481,11 @@ func (_u *InvoiceRequestUpdate) check() error {
 			return &ValidationError{Name: "phone", err: fmt.Errorf(`ent: validator failed for field "InvoiceRequest.phone": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.FileName(); ok {
+		if err := invoicerequest.FileNameValidator(v); err != nil {
+			return &ValidationError{Name: "file_name", err: fmt.Errorf(`ent: validator failed for field "InvoiceRequest.file_name": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -471,6 +563,33 @@ func (_u *InvoiceRequestUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.AdminNoteCleared() {
 		_spec.ClearField(invoicerequest.FieldAdminNote, field.TypeString)
+	}
+	if value, ok := _u.mutation.FilePath(); ok {
+		_spec.SetField(invoicerequest.FieldFilePath, field.TypeString, value)
+	}
+	if _u.mutation.FilePathCleared() {
+		_spec.ClearField(invoicerequest.FieldFilePath, field.TypeString)
+	}
+	if value, ok := _u.mutation.FileName(); ok {
+		_spec.SetField(invoicerequest.FieldFileName, field.TypeString, value)
+	}
+	if _u.mutation.FileNameCleared() {
+		_spec.ClearField(invoicerequest.FieldFileName, field.TypeString)
+	}
+	if value, ok := _u.mutation.FileSize(); ok {
+		_spec.SetField(invoicerequest.FieldFileSize, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedFileSize(); ok {
+		_spec.AddField(invoicerequest.FieldFileSize, field.TypeInt64, value)
+	}
+	if _u.mutation.FileSizeCleared() {
+		_spec.ClearField(invoicerequest.FieldFileSize, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.UploadedAt(); ok {
+		_spec.SetField(invoicerequest.FieldUploadedAt, field.TypeTime, value)
+	}
+	if _u.mutation.UploadedAtCleared() {
+		_spec.ClearField(invoicerequest.FieldUploadedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeliveredAt(); ok {
 		_spec.SetField(invoicerequest.FieldDeliveredAt, field.TypeTime, value)
@@ -745,6 +864,93 @@ func (_u *InvoiceRequestUpdateOne) ClearAdminNote() *InvoiceRequestUpdateOne {
 	return _u
 }
 
+// SetFilePath sets the "file_path" field.
+func (_u *InvoiceRequestUpdateOne) SetFilePath(v string) *InvoiceRequestUpdateOne {
+	_u.mutation.SetFilePath(v)
+	return _u
+}
+
+// SetNillableFilePath sets the "file_path" field if the given value is not nil.
+func (_u *InvoiceRequestUpdateOne) SetNillableFilePath(v *string) *InvoiceRequestUpdateOne {
+	if v != nil {
+		_u.SetFilePath(*v)
+	}
+	return _u
+}
+
+// ClearFilePath clears the value of the "file_path" field.
+func (_u *InvoiceRequestUpdateOne) ClearFilePath() *InvoiceRequestUpdateOne {
+	_u.mutation.ClearFilePath()
+	return _u
+}
+
+// SetFileName sets the "file_name" field.
+func (_u *InvoiceRequestUpdateOne) SetFileName(v string) *InvoiceRequestUpdateOne {
+	_u.mutation.SetFileName(v)
+	return _u
+}
+
+// SetNillableFileName sets the "file_name" field if the given value is not nil.
+func (_u *InvoiceRequestUpdateOne) SetNillableFileName(v *string) *InvoiceRequestUpdateOne {
+	if v != nil {
+		_u.SetFileName(*v)
+	}
+	return _u
+}
+
+// ClearFileName clears the value of the "file_name" field.
+func (_u *InvoiceRequestUpdateOne) ClearFileName() *InvoiceRequestUpdateOne {
+	_u.mutation.ClearFileName()
+	return _u
+}
+
+// SetFileSize sets the "file_size" field.
+func (_u *InvoiceRequestUpdateOne) SetFileSize(v int64) *InvoiceRequestUpdateOne {
+	_u.mutation.ResetFileSize()
+	_u.mutation.SetFileSize(v)
+	return _u
+}
+
+// SetNillableFileSize sets the "file_size" field if the given value is not nil.
+func (_u *InvoiceRequestUpdateOne) SetNillableFileSize(v *int64) *InvoiceRequestUpdateOne {
+	if v != nil {
+		_u.SetFileSize(*v)
+	}
+	return _u
+}
+
+// AddFileSize adds value to the "file_size" field.
+func (_u *InvoiceRequestUpdateOne) AddFileSize(v int64) *InvoiceRequestUpdateOne {
+	_u.mutation.AddFileSize(v)
+	return _u
+}
+
+// ClearFileSize clears the value of the "file_size" field.
+func (_u *InvoiceRequestUpdateOne) ClearFileSize() *InvoiceRequestUpdateOne {
+	_u.mutation.ClearFileSize()
+	return _u
+}
+
+// SetUploadedAt sets the "uploaded_at" field.
+func (_u *InvoiceRequestUpdateOne) SetUploadedAt(v time.Time) *InvoiceRequestUpdateOne {
+	_u.mutation.SetUploadedAt(v)
+	return _u
+}
+
+// SetNillableUploadedAt sets the "uploaded_at" field if the given value is not nil.
+func (_u *InvoiceRequestUpdateOne) SetNillableUploadedAt(v *time.Time) *InvoiceRequestUpdateOne {
+	if v != nil {
+		_u.SetUploadedAt(*v)
+	}
+	return _u
+}
+
+// ClearUploadedAt clears the value of the "uploaded_at" field.
+func (_u *InvoiceRequestUpdateOne) ClearUploadedAt() *InvoiceRequestUpdateOne {
+	_u.mutation.ClearUploadedAt()
+	return _u
+}
+
 // SetDeliveredAt sets the "delivered_at" field.
 func (_u *InvoiceRequestUpdateOne) SetDeliveredAt(v time.Time) *InvoiceRequestUpdateOne {
 	_u.mutation.SetDeliveredAt(v)
@@ -889,6 +1095,11 @@ func (_u *InvoiceRequestUpdateOne) check() error {
 			return &ValidationError{Name: "phone", err: fmt.Errorf(`ent: validator failed for field "InvoiceRequest.phone": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.FileName(); ok {
+		if err := invoicerequest.FileNameValidator(v); err != nil {
+			return &ValidationError{Name: "file_name", err: fmt.Errorf(`ent: validator failed for field "InvoiceRequest.file_name": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -983,6 +1194,33 @@ func (_u *InvoiceRequestUpdateOne) sqlSave(ctx context.Context) (_node *InvoiceR
 	}
 	if _u.mutation.AdminNoteCleared() {
 		_spec.ClearField(invoicerequest.FieldAdminNote, field.TypeString)
+	}
+	if value, ok := _u.mutation.FilePath(); ok {
+		_spec.SetField(invoicerequest.FieldFilePath, field.TypeString, value)
+	}
+	if _u.mutation.FilePathCleared() {
+		_spec.ClearField(invoicerequest.FieldFilePath, field.TypeString)
+	}
+	if value, ok := _u.mutation.FileName(); ok {
+		_spec.SetField(invoicerequest.FieldFileName, field.TypeString, value)
+	}
+	if _u.mutation.FileNameCleared() {
+		_spec.ClearField(invoicerequest.FieldFileName, field.TypeString)
+	}
+	if value, ok := _u.mutation.FileSize(); ok {
+		_spec.SetField(invoicerequest.FieldFileSize, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedFileSize(); ok {
+		_spec.AddField(invoicerequest.FieldFileSize, field.TypeInt64, value)
+	}
+	if _u.mutation.FileSizeCleared() {
+		_spec.ClearField(invoicerequest.FieldFileSize, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.UploadedAt(); ok {
+		_spec.SetField(invoicerequest.FieldUploadedAt, field.TypeTime, value)
+	}
+	if _u.mutation.UploadedAtCleared() {
+		_spec.ClearField(invoicerequest.FieldUploadedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeliveredAt(); ok {
 		_spec.SetField(invoicerequest.FieldDeliveredAt, field.TypeTime, value)

@@ -971,12 +971,16 @@ func init() {
 	invoicerequestDescPhone := invoicerequestFields[11].Descriptor()
 	// invoicerequest.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
 	invoicerequest.PhoneValidator = invoicerequestDescPhone.Validators[0].(func(string) error)
+	// invoicerequestDescFileName is the schema descriptor for file_name field.
+	invoicerequestDescFileName := invoicerequestFields[14].Descriptor()
+	// invoicerequest.FileNameValidator is a validator for the "file_name" field. It is called by the builders before save.
+	invoicerequest.FileNameValidator = invoicerequestDescFileName.Validators[0].(func(string) error)
 	// invoicerequestDescCreatedAt is the schema descriptor for created_at field.
-	invoicerequestDescCreatedAt := invoicerequestFields[15].Descriptor()
+	invoicerequestDescCreatedAt := invoicerequestFields[19].Descriptor()
 	// invoicerequest.DefaultCreatedAt holds the default value on creation for the created_at field.
 	invoicerequest.DefaultCreatedAt = invoicerequestDescCreatedAt.Default.(func() time.Time)
 	// invoicerequestDescUpdatedAt is the schema descriptor for updated_at field.
-	invoicerequestDescUpdatedAt := invoicerequestFields[16].Descriptor()
+	invoicerequestDescUpdatedAt := invoicerequestFields[20].Descriptor()
 	// invoicerequest.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	invoicerequest.DefaultUpdatedAt = invoicerequestDescUpdatedAt.Default.(func() time.Time)
 	// invoicerequest.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

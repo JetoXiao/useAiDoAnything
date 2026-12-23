@@ -43,6 +43,8 @@ func RegisterPaymentRoutes(
 			orders.GET("/refund-eligible-providers", paymentHandler.GetRefundEligibleProviders)
 			orders.GET("/invoice-eligible", paymentHandler.GetInvoiceEligibleOrders)
 			orders.POST("/invoice", paymentHandler.CreateInvoiceRequest)
+			orders.GET("/invoice-history", paymentHandler.GetInvoiceHistory)
+			orders.GET("/invoice-history/:id/file", paymentHandler.DownloadInvoice)
 		}
 	}
 
@@ -94,6 +96,8 @@ func RegisterPaymentRoutes(
 		{
 			invoices.GET("", adminPaymentHandler.ListInvoiceRequests)
 			invoices.POST("/:id/deliver", adminPaymentHandler.MarkInvoiceDelivered)
+			invoices.POST("/:id/file", adminPaymentHandler.UploadInvoiceFile)
+			invoices.GET("/:id/file", adminPaymentHandler.DownloadInvoice)
 		}
 
 		// Subscription Plans

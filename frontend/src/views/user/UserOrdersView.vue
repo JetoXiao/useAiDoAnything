@@ -10,6 +10,7 @@
               <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
             </button>
             <button class="btn btn-secondary" @click="openInvoiceDialog">申请开票</button>
+            <button class="btn btn-secondary" @click="invoiceHistoryDialog = true; loadInvoiceHistory()">开票历史</button>
             <button class="btn btn-primary" @click="router.push('/purchase')">{{ t('payment.result.backToRecharge') }}</button>
           </div>
         </div>
@@ -69,10 +70,11 @@
             <span class="font-medium">¥{{ order.pay_amount.toFixed(2) }}</span>
           </label>
         </div>
+        <div><label class="input-label">开票项目</label><div class="mt-1 flex items-center gap-2"><span class="rounded bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800">生产生活服务</span><select v-model="invoiceForm.invoice_item" class="input flex-1"><option v-for="item in invoiceSubItems" :key="item" :value="item">{{ item }}</option></select></div></div>
         <div class="grid gap-4 sm:grid-cols-2">
           <div><label class="input-label">发票抬头</label><input v-model.trim="invoiceForm.title" class="input mt-1 w-full" placeholder="公司或个人名称" /></div>
           <div><label class="input-label">税号</label><input v-model.trim="invoiceForm.tax_number" class="input mt-1 w-full" placeholder="统一社会信用代码/税号" /></div>
-          <div><label class="input-label">接收邮箱</label><input v-model.trim="invoiceForm.email" type="email" class="input mt-1 w-full" placeholder="用于人工交付票据" /></div>
+          <div><label class="input-label">联系邮箱（选填）</label><input v-model.trim="invoiceForm.email" type="email" class="input mt-1 w-full" placeholder="仅用于联系，不发送票据" /></div>
           <div><label class="input-label">联系电话（选填）</label><input v-model.trim="invoiceForm.phone" class="input mt-1 w-full" /></div>
         </div>
         <div class="rounded-xl bg-gray-50 p-4 text-sm dark:bg-dark-800">
@@ -81,10 +83,16 @@
           <div class="mt-2 flex justify-between text-base"><span>需支付服务费</span><strong class="text-primary-600">¥{{ invoiceFee.toFixed(2) }}</strong></div>
           <p class="mt-2 text-xs text-gray-500">费率：0–99.99 元 9%；100–499.99 元 6%；500–1599.99 元 5%；1600–3999.99 元 4%；4000–9999.99 元 3%；10000 元及以上 2%。</p>
         </div>
-        <div class="flex gap-4"><label class="flex items-center gap-2"><input v-model="invoiceForm.payment_type" type="radio" value="alipay" />支付宝</label><label class="flex items-center gap-2"><input v-model="invoiceForm.payment_type" type="radio" value="wxpay" />微信支付</label></div>
+        <div class="flex items-center gap-2 text-sm"><span class="inline-flex h-6 w-6 items-center justify-center rounded bg-blue-500 text-xs font-bold text-white">支</span><span>支付宝</span></div>
         <label class="flex items-start gap-2 text-sm"><input v-model="invoiceConfirmed" type="checkbox" class="mt-1" /><span>我已确认开票公司随机、开票项目为“生产生活服务”，并同意支付上述服务费后由平台人工交付票据。</span></label>
       </div>
       <template #footer><div class="flex justify-end gap-3"><button class="btn btn-secondary" @click="invoiceDialog = false">取消</button><button class="btn btn-primary" :disabled="!canSubmitInvoice || invoiceSubmitting" @click="submitInvoice">{{ invoiceSubmitting ? '正在提交...' : `确认并支付 ¥${invoiceFee.toFixed(2)}` }}</button></div></template>
+    </BaseDialog>
+
+    <BaseDialog :show="invoiceHistoryDialog" title="开票历史" width="wide" @close="invoiceHistoryDialog = false">
+      <div v-if="invoiceHistoryLoading" class="py-8 text-center text-sm text-gray-500">加载中...</div>
+      <div v-else-if="!invoiceHistory.length" class="py-8 text-center text-sm text-gray-500">暂无开票申请记录</div>
+      <div v-else class="space-y-3"> <div v-for="item in invoiceHistory" :key="item.id" class="rounded-xl border border-gray-200 p-4 dark:border-dark-600"><div class="flex items-center justify-between"><div><strong>#{{ item.id }}</strong><span class="ml-3 text-sm text-gray-500">{{ formatInvoiceStatus(item.status) }}</span></div><button v-if="item.has_file" class="btn btn-secondary px-3 py-1 text-xs" @click="downloadInvoiceFile(item.id, item.file_name)">下载票据</button></div><div class="mt-2 text-sm">含税金额 ¥{{ item.total_amount.toFixed(2) }} · 服务费 ¥{{ item.fee_amount.toFixed(2) }} · {{ item.invoice_item }}</div><div class="mt-1 text-xs text-gray-500">开票公司：{{ item.invoice_company }} · 申请时间：{{ new Date(item.created_at).toLocaleString() }}</div></div></div>
     </BaseDialog>
 
     <!-- Refund Dialog -->
@@ -145,15 +153,19 @@ const refundTarget = ref<PaymentOrder | null>(null)
 const refundReason = ref('')
 const pagination = reactive({ page: 1, page_size: 20, total: 0 })
 const invoiceDialog = ref(false)
+const invoiceHistoryDialog = ref(false)
+const invoiceHistoryLoading = ref(false)
+const invoiceHistory = ref<any[]>([])
 const invoiceLoading = ref(false)
 const invoiceSubmitting = ref(false)
 const invoiceConfirmed = ref(false)
 const invoiceOrders = ref<InvoiceEligibleOrder[]>([])
-const invoiceForm = reactive({ order_ids: [] as number[], title: '', tax_number: '', email: '', phone: '', payment_type: 'alipay' as 'alipay' | 'wxpay' })
+const invoiceSubItems = ['技术服务费', '软件服务费', '信息技术服务', 'AI订阅服务费']
+const invoiceForm = reactive({ order_ids: [] as number[], title: '', tax_number: '', email: '', phone: '', payment_type: 'alipay' as const, invoice_item: invoiceSubItems[0] })
 const invoiceTotal = computed(() => invoiceOrders.value.filter(o => invoiceForm.order_ids.includes(o.id)).reduce((sum, o) => sum + o.pay_amount, 0))
 const invoiceRate = computed(() => invoiceTotal.value < 100 ? 9 : invoiceTotal.value < 500 ? 6 : invoiceTotal.value < 1600 ? 5 : invoiceTotal.value < 4000 ? 4 : invoiceTotal.value < 10000 ? 3 : 2)
 const invoiceFee = computed(() => Math.round(invoiceTotal.value * invoiceRate.value) / 100)
-const canSubmitInvoice = computed(() => invoiceForm.order_ids.length > 0 && !!invoiceForm.title && !!invoiceForm.tax_number && !!invoiceForm.email && invoiceConfirmed.value && invoiceFee.value > 0)
+const canSubmitInvoice = computed(() => invoiceForm.order_ids.length > 0 && !!invoiceForm.title && !!invoiceForm.tax_number && invoiceConfirmed.value && invoiceFee.value > 0)
 
 const statusFilters = computed(() => [
   { value: '', label: t('common.all') },
@@ -189,6 +201,10 @@ async function openInvoiceDialog() {
   catch (err: unknown) { appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))) }
   finally { invoiceLoading.value = false }
 }
+
+async function loadInvoiceHistory() { invoiceHistoryLoading.value = true; try { const res = await paymentAPI.getInvoiceHistory(); invoiceHistory.value = res.data || [] } catch (err: unknown) { appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))) } finally { invoiceHistoryLoading.value = false } }
+function formatInvoiceStatus(status: string) { return status === 'DELIVERED' ? '已交付' : status === 'PENDING' ? '待人工处理' : '待支付' }
+async function downloadInvoiceFile(id: number, name?: string) { try { const res = await paymentAPI.downloadInvoice(id); const blob = new Blob([res.data]); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name || `invoice-${id}`; a.click(); URL.revokeObjectURL(url) } catch (err: unknown) { appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))) } }
 
 async function submitInvoice() {
   if (!canSubmitInvoice.value) return

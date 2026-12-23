@@ -39,6 +39,14 @@ const (
 	FieldPhone = "phone"
 	// FieldAdminNote holds the string denoting the admin_note field in the database.
 	FieldAdminNote = "admin_note"
+	// FieldFilePath holds the string denoting the file_path field in the database.
+	FieldFilePath = "file_path"
+	// FieldFileName holds the string denoting the file_name field in the database.
+	FieldFileName = "file_name"
+	// FieldFileSize holds the string denoting the file_size field in the database.
+	FieldFileSize = "file_size"
+	// FieldUploadedAt holds the string denoting the uploaded_at field in the database.
+	FieldUploadedAt = "uploaded_at"
 	// FieldDeliveredAt holds the string denoting the delivered_at field in the database.
 	FieldDeliveredAt = "delivered_at"
 	// FieldDeliveredBy holds the string denoting the delivered_by field in the database.
@@ -67,6 +75,10 @@ var Columns = []string{
 	FieldEmail,
 	FieldPhone,
 	FieldAdminNote,
+	FieldFilePath,
+	FieldFileName,
+	FieldFileSize,
+	FieldUploadedAt,
 	FieldDeliveredAt,
 	FieldDeliveredBy,
 	FieldCreatedAt,
@@ -102,6 +114,8 @@ var (
 	EmailValidator func(string) error
 	// PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
 	PhoneValidator func(string) error
+	// FileNameValidator is a validator for the "file_name" field. It is called by the builders before save.
+	FileNameValidator func(string) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -181,6 +195,26 @@ func ByPhone(opts ...sql.OrderTermOption) OrderOption {
 // ByAdminNote orders the results by the admin_note field.
 func ByAdminNote(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAdminNote, opts...).ToFunc()
+}
+
+// ByFilePath orders the results by the file_path field.
+func ByFilePath(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFilePath, opts...).ToFunc()
+}
+
+// ByFileName orders the results by the file_name field.
+func ByFileName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFileName, opts...).ToFunc()
+}
+
+// ByFileSize orders the results by the file_size field.
+func ByFileSize(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFileSize, opts...).ToFunc()
+}
+
+// ByUploadedAt orders the results by the uploaded_at field.
+func ByUploadedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUploadedAt, opts...).ToFunc()
 }
 
 // ByDeliveredAt orders the results by the delivered_at field.

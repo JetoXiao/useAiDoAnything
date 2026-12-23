@@ -119,6 +119,26 @@ func AdminNote(v string) predicate.InvoiceRequest {
 	return predicate.InvoiceRequest(sql.FieldEQ(FieldAdminNote, v))
 }
 
+// FilePath applies equality check predicate on the "file_path" field. It's identical to FilePathEQ.
+func FilePath(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEQ(FieldFilePath, v))
+}
+
+// FileName applies equality check predicate on the "file_name" field. It's identical to FileNameEQ.
+func FileName(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEQ(FieldFileName, v))
+}
+
+// FileSize applies equality check predicate on the "file_size" field. It's identical to FileSizeEQ.
+func FileSize(v int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEQ(FieldFileSize, v))
+}
+
+// UploadedAt applies equality check predicate on the "uploaded_at" field. It's identical to UploadedAtEQ.
+func UploadedAt(v time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEQ(FieldUploadedAt, v))
+}
+
 // DeliveredAt applies equality check predicate on the "delivered_at" field. It's identical to DeliveredAtEQ.
 func DeliveredAt(v time.Time) predicate.InvoiceRequest {
 	return predicate.InvoiceRequest(sql.FieldEQ(FieldDeliveredAt, v))
@@ -887,6 +907,256 @@ func AdminNoteEqualFold(v string) predicate.InvoiceRequest {
 // AdminNoteContainsFold applies the ContainsFold predicate on the "admin_note" field.
 func AdminNoteContainsFold(v string) predicate.InvoiceRequest {
 	return predicate.InvoiceRequest(sql.FieldContainsFold(FieldAdminNote, v))
+}
+
+// FilePathEQ applies the EQ predicate on the "file_path" field.
+func FilePathEQ(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEQ(FieldFilePath, v))
+}
+
+// FilePathNEQ applies the NEQ predicate on the "file_path" field.
+func FilePathNEQ(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNEQ(FieldFilePath, v))
+}
+
+// FilePathIn applies the In predicate on the "file_path" field.
+func FilePathIn(vs ...string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldIn(FieldFilePath, vs...))
+}
+
+// FilePathNotIn applies the NotIn predicate on the "file_path" field.
+func FilePathNotIn(vs ...string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNotIn(FieldFilePath, vs...))
+}
+
+// FilePathGT applies the GT predicate on the "file_path" field.
+func FilePathGT(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldGT(FieldFilePath, v))
+}
+
+// FilePathGTE applies the GTE predicate on the "file_path" field.
+func FilePathGTE(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldGTE(FieldFilePath, v))
+}
+
+// FilePathLT applies the LT predicate on the "file_path" field.
+func FilePathLT(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldLT(FieldFilePath, v))
+}
+
+// FilePathLTE applies the LTE predicate on the "file_path" field.
+func FilePathLTE(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldLTE(FieldFilePath, v))
+}
+
+// FilePathContains applies the Contains predicate on the "file_path" field.
+func FilePathContains(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldContains(FieldFilePath, v))
+}
+
+// FilePathHasPrefix applies the HasPrefix predicate on the "file_path" field.
+func FilePathHasPrefix(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldHasPrefix(FieldFilePath, v))
+}
+
+// FilePathHasSuffix applies the HasSuffix predicate on the "file_path" field.
+func FilePathHasSuffix(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldHasSuffix(FieldFilePath, v))
+}
+
+// FilePathIsNil applies the IsNil predicate on the "file_path" field.
+func FilePathIsNil() predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldIsNull(FieldFilePath))
+}
+
+// FilePathNotNil applies the NotNil predicate on the "file_path" field.
+func FilePathNotNil() predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNotNull(FieldFilePath))
+}
+
+// FilePathEqualFold applies the EqualFold predicate on the "file_path" field.
+func FilePathEqualFold(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEqualFold(FieldFilePath, v))
+}
+
+// FilePathContainsFold applies the ContainsFold predicate on the "file_path" field.
+func FilePathContainsFold(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldContainsFold(FieldFilePath, v))
+}
+
+// FileNameEQ applies the EQ predicate on the "file_name" field.
+func FileNameEQ(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEQ(FieldFileName, v))
+}
+
+// FileNameNEQ applies the NEQ predicate on the "file_name" field.
+func FileNameNEQ(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNEQ(FieldFileName, v))
+}
+
+// FileNameIn applies the In predicate on the "file_name" field.
+func FileNameIn(vs ...string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldIn(FieldFileName, vs...))
+}
+
+// FileNameNotIn applies the NotIn predicate on the "file_name" field.
+func FileNameNotIn(vs ...string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNotIn(FieldFileName, vs...))
+}
+
+// FileNameGT applies the GT predicate on the "file_name" field.
+func FileNameGT(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldGT(FieldFileName, v))
+}
+
+// FileNameGTE applies the GTE predicate on the "file_name" field.
+func FileNameGTE(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldGTE(FieldFileName, v))
+}
+
+// FileNameLT applies the LT predicate on the "file_name" field.
+func FileNameLT(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldLT(FieldFileName, v))
+}
+
+// FileNameLTE applies the LTE predicate on the "file_name" field.
+func FileNameLTE(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldLTE(FieldFileName, v))
+}
+
+// FileNameContains applies the Contains predicate on the "file_name" field.
+func FileNameContains(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldContains(FieldFileName, v))
+}
+
+// FileNameHasPrefix applies the HasPrefix predicate on the "file_name" field.
+func FileNameHasPrefix(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldHasPrefix(FieldFileName, v))
+}
+
+// FileNameHasSuffix applies the HasSuffix predicate on the "file_name" field.
+func FileNameHasSuffix(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldHasSuffix(FieldFileName, v))
+}
+
+// FileNameIsNil applies the IsNil predicate on the "file_name" field.
+func FileNameIsNil() predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldIsNull(FieldFileName))
+}
+
+// FileNameNotNil applies the NotNil predicate on the "file_name" field.
+func FileNameNotNil() predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNotNull(FieldFileName))
+}
+
+// FileNameEqualFold applies the EqualFold predicate on the "file_name" field.
+func FileNameEqualFold(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEqualFold(FieldFileName, v))
+}
+
+// FileNameContainsFold applies the ContainsFold predicate on the "file_name" field.
+func FileNameContainsFold(v string) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldContainsFold(FieldFileName, v))
+}
+
+// FileSizeEQ applies the EQ predicate on the "file_size" field.
+func FileSizeEQ(v int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEQ(FieldFileSize, v))
+}
+
+// FileSizeNEQ applies the NEQ predicate on the "file_size" field.
+func FileSizeNEQ(v int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNEQ(FieldFileSize, v))
+}
+
+// FileSizeIn applies the In predicate on the "file_size" field.
+func FileSizeIn(vs ...int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldIn(FieldFileSize, vs...))
+}
+
+// FileSizeNotIn applies the NotIn predicate on the "file_size" field.
+func FileSizeNotIn(vs ...int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNotIn(FieldFileSize, vs...))
+}
+
+// FileSizeGT applies the GT predicate on the "file_size" field.
+func FileSizeGT(v int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldGT(FieldFileSize, v))
+}
+
+// FileSizeGTE applies the GTE predicate on the "file_size" field.
+func FileSizeGTE(v int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldGTE(FieldFileSize, v))
+}
+
+// FileSizeLT applies the LT predicate on the "file_size" field.
+func FileSizeLT(v int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldLT(FieldFileSize, v))
+}
+
+// FileSizeLTE applies the LTE predicate on the "file_size" field.
+func FileSizeLTE(v int64) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldLTE(FieldFileSize, v))
+}
+
+// FileSizeIsNil applies the IsNil predicate on the "file_size" field.
+func FileSizeIsNil() predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldIsNull(FieldFileSize))
+}
+
+// FileSizeNotNil applies the NotNil predicate on the "file_size" field.
+func FileSizeNotNil() predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNotNull(FieldFileSize))
+}
+
+// UploadedAtEQ applies the EQ predicate on the "uploaded_at" field.
+func UploadedAtEQ(v time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldEQ(FieldUploadedAt, v))
+}
+
+// UploadedAtNEQ applies the NEQ predicate on the "uploaded_at" field.
+func UploadedAtNEQ(v time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNEQ(FieldUploadedAt, v))
+}
+
+// UploadedAtIn applies the In predicate on the "uploaded_at" field.
+func UploadedAtIn(vs ...time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldIn(FieldUploadedAt, vs...))
+}
+
+// UploadedAtNotIn applies the NotIn predicate on the "uploaded_at" field.
+func UploadedAtNotIn(vs ...time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNotIn(FieldUploadedAt, vs...))
+}
+
+// UploadedAtGT applies the GT predicate on the "uploaded_at" field.
+func UploadedAtGT(v time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldGT(FieldUploadedAt, v))
+}
+
+// UploadedAtGTE applies the GTE predicate on the "uploaded_at" field.
+func UploadedAtGTE(v time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldGTE(FieldUploadedAt, v))
+}
+
+// UploadedAtLT applies the LT predicate on the "uploaded_at" field.
+func UploadedAtLT(v time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldLT(FieldUploadedAt, v))
+}
+
+// UploadedAtLTE applies the LTE predicate on the "uploaded_at" field.
+func UploadedAtLTE(v time.Time) predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldLTE(FieldUploadedAt, v))
+}
+
+// UploadedAtIsNil applies the IsNil predicate on the "uploaded_at" field.
+func UploadedAtIsNil() predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldIsNull(FieldUploadedAt))
+}
+
+// UploadedAtNotNil applies the NotNil predicate on the "uploaded_at" field.
+func UploadedAtNotNil() predicate.InvoiceRequest {
+	return predicate.InvoiceRequest(sql.FieldNotNull(FieldUploadedAt))
 }
 
 // DeliveredAtEQ applies the EQ predicate on the "delivered_at" field.

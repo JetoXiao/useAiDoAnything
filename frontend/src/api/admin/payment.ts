@@ -28,6 +28,8 @@ export interface AdminInvoiceRequest {
   email: string
   phone?: string
   admin_note?: string
+  file_name?: string
+  file_size?: number
   delivered_at?: string
   created_at: string
   order_ids: number[]
@@ -142,6 +144,15 @@ export const adminPaymentAPI = {
 
   markInvoiceDelivered(id: number, note = '') {
     return apiClient.post(`/admin/payment/invoices/${id}/deliver`, { note })
+  },
+
+  uploadInvoiceFile(id: number, file: File) {
+    const form = new FormData(); form.append('file', file)
+    return apiClient.post(`/admin/payment/invoices/${id}/file`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+
+  downloadInvoice(id: number) {
+    return apiClient.get(`/admin/payment/invoices/${id}/file`, { responseType: 'blob' })
   },
 
   // ==================== Channels ====================

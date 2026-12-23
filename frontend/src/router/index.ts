@@ -898,6 +898,12 @@ const routes: RouteRecordRaw[] = [
       requiresPayment: true
     }
   },
+  {
+    path: '/admin/invoices',
+    name: 'AdminInvoices',
+    component: () => import('@/views/admin/orders/AdminInvoicesView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, adminMenuKey: 'admin_orders', title: 'Invoice Requests', titleKey: 'nav.invoiceRequests', requiresPayment: true }
+  },
 
   // ==================== 404 Not Found ====================
   {

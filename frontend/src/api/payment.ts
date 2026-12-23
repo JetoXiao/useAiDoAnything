@@ -101,7 +101,15 @@ export const paymentAPI = {
     return apiClient.get<InvoiceEligibleOrder[]>('/payment/orders/invoice-eligible')
   },
 
-  createInvoiceRequest(data: { order_ids: number[]; title: string; tax_number: string; email: string; phone?: string; payment_type: 'alipay' | 'wxpay'; return_url: string }) {
+  createInvoiceRequest(data: { order_ids: number[]; title: string; tax_number: string; email: string; phone?: string; payment_type: 'alipay'; invoice_item: string; return_url: string }) {
     return apiClient.post<InvoiceSubmissionResult>('/payment/orders/invoice', data)
+  },
+
+  getInvoiceHistory() {
+    return apiClient.get<Array<InvoiceEligibleOrder & { status: string; fee_rate: number; fee_amount: number; invoice_company: string; invoice_item: string; created_at: string; delivered_at?: string; file_name?: string; file_size?: number; has_file: boolean }>>('/payment/orders/invoice-history')
+  },
+
+  downloadInvoice(id: number) {
+    return apiClient.get(`/payment/orders/invoice-history/${id}/file`, { responseType: 'blob' })
   }
 }

@@ -140,6 +140,62 @@ func (_c *InvoiceRequestCreate) SetNillableAdminNote(v *string) *InvoiceRequestC
 	return _c
 }
 
+// SetFilePath sets the "file_path" field.
+func (_c *InvoiceRequestCreate) SetFilePath(v string) *InvoiceRequestCreate {
+	_c.mutation.SetFilePath(v)
+	return _c
+}
+
+// SetNillableFilePath sets the "file_path" field if the given value is not nil.
+func (_c *InvoiceRequestCreate) SetNillableFilePath(v *string) *InvoiceRequestCreate {
+	if v != nil {
+		_c.SetFilePath(*v)
+	}
+	return _c
+}
+
+// SetFileName sets the "file_name" field.
+func (_c *InvoiceRequestCreate) SetFileName(v string) *InvoiceRequestCreate {
+	_c.mutation.SetFileName(v)
+	return _c
+}
+
+// SetNillableFileName sets the "file_name" field if the given value is not nil.
+func (_c *InvoiceRequestCreate) SetNillableFileName(v *string) *InvoiceRequestCreate {
+	if v != nil {
+		_c.SetFileName(*v)
+	}
+	return _c
+}
+
+// SetFileSize sets the "file_size" field.
+func (_c *InvoiceRequestCreate) SetFileSize(v int64) *InvoiceRequestCreate {
+	_c.mutation.SetFileSize(v)
+	return _c
+}
+
+// SetNillableFileSize sets the "file_size" field if the given value is not nil.
+func (_c *InvoiceRequestCreate) SetNillableFileSize(v *int64) *InvoiceRequestCreate {
+	if v != nil {
+		_c.SetFileSize(*v)
+	}
+	return _c
+}
+
+// SetUploadedAt sets the "uploaded_at" field.
+func (_c *InvoiceRequestCreate) SetUploadedAt(v time.Time) *InvoiceRequestCreate {
+	_c.mutation.SetUploadedAt(v)
+	return _c
+}
+
+// SetNillableUploadedAt sets the "uploaded_at" field if the given value is not nil.
+func (_c *InvoiceRequestCreate) SetNillableUploadedAt(v *time.Time) *InvoiceRequestCreate {
+	if v != nil {
+		_c.SetUploadedAt(*v)
+	}
+	return _c
+}
+
 // SetDeliveredAt sets the "delivered_at" field.
 func (_c *InvoiceRequestCreate) SetDeliveredAt(v time.Time) *InvoiceRequestCreate {
 	_c.mutation.SetDeliveredAt(v)
@@ -316,6 +372,11 @@ func (_c *InvoiceRequestCreate) check() error {
 			return &ValidationError{Name: "phone", err: fmt.Errorf(`ent: validator failed for field "InvoiceRequest.phone": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.FileName(); ok {
+		if err := invoicerequest.FileNameValidator(v); err != nil {
+			return &ValidationError{Name: "file_name", err: fmt.Errorf(`ent: validator failed for field "InvoiceRequest.file_name": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "InvoiceRequest.created_at"`)}
 	}
@@ -400,6 +461,22 @@ func (_c *InvoiceRequestCreate) createSpec() (*InvoiceRequest, *sqlgraph.CreateS
 	if value, ok := _c.mutation.AdminNote(); ok {
 		_spec.SetField(invoicerequest.FieldAdminNote, field.TypeString, value)
 		_node.AdminNote = &value
+	}
+	if value, ok := _c.mutation.FilePath(); ok {
+		_spec.SetField(invoicerequest.FieldFilePath, field.TypeString, value)
+		_node.FilePath = &value
+	}
+	if value, ok := _c.mutation.FileName(); ok {
+		_spec.SetField(invoicerequest.FieldFileName, field.TypeString, value)
+		_node.FileName = &value
+	}
+	if value, ok := _c.mutation.FileSize(); ok {
+		_spec.SetField(invoicerequest.FieldFileSize, field.TypeInt64, value)
+		_node.FileSize = &value
+	}
+	if value, ok := _c.mutation.UploadedAt(); ok {
+		_spec.SetField(invoicerequest.FieldUploadedAt, field.TypeTime, value)
+		_node.UploadedAt = &value
 	}
 	if value, ok := _c.mutation.DeliveredAt(); ok {
 		_spec.SetField(invoicerequest.FieldDeliveredAt, field.TypeTime, value)
@@ -670,6 +747,84 @@ func (u *InvoiceRequestUpsert) UpdateAdminNote() *InvoiceRequestUpsert {
 // ClearAdminNote clears the value of the "admin_note" field.
 func (u *InvoiceRequestUpsert) ClearAdminNote() *InvoiceRequestUpsert {
 	u.SetNull(invoicerequest.FieldAdminNote)
+	return u
+}
+
+// SetFilePath sets the "file_path" field.
+func (u *InvoiceRequestUpsert) SetFilePath(v string) *InvoiceRequestUpsert {
+	u.Set(invoicerequest.FieldFilePath, v)
+	return u
+}
+
+// UpdateFilePath sets the "file_path" field to the value that was provided on create.
+func (u *InvoiceRequestUpsert) UpdateFilePath() *InvoiceRequestUpsert {
+	u.SetExcluded(invoicerequest.FieldFilePath)
+	return u
+}
+
+// ClearFilePath clears the value of the "file_path" field.
+func (u *InvoiceRequestUpsert) ClearFilePath() *InvoiceRequestUpsert {
+	u.SetNull(invoicerequest.FieldFilePath)
+	return u
+}
+
+// SetFileName sets the "file_name" field.
+func (u *InvoiceRequestUpsert) SetFileName(v string) *InvoiceRequestUpsert {
+	u.Set(invoicerequest.FieldFileName, v)
+	return u
+}
+
+// UpdateFileName sets the "file_name" field to the value that was provided on create.
+func (u *InvoiceRequestUpsert) UpdateFileName() *InvoiceRequestUpsert {
+	u.SetExcluded(invoicerequest.FieldFileName)
+	return u
+}
+
+// ClearFileName clears the value of the "file_name" field.
+func (u *InvoiceRequestUpsert) ClearFileName() *InvoiceRequestUpsert {
+	u.SetNull(invoicerequest.FieldFileName)
+	return u
+}
+
+// SetFileSize sets the "file_size" field.
+func (u *InvoiceRequestUpsert) SetFileSize(v int64) *InvoiceRequestUpsert {
+	u.Set(invoicerequest.FieldFileSize, v)
+	return u
+}
+
+// UpdateFileSize sets the "file_size" field to the value that was provided on create.
+func (u *InvoiceRequestUpsert) UpdateFileSize() *InvoiceRequestUpsert {
+	u.SetExcluded(invoicerequest.FieldFileSize)
+	return u
+}
+
+// AddFileSize adds v to the "file_size" field.
+func (u *InvoiceRequestUpsert) AddFileSize(v int64) *InvoiceRequestUpsert {
+	u.Add(invoicerequest.FieldFileSize, v)
+	return u
+}
+
+// ClearFileSize clears the value of the "file_size" field.
+func (u *InvoiceRequestUpsert) ClearFileSize() *InvoiceRequestUpsert {
+	u.SetNull(invoicerequest.FieldFileSize)
+	return u
+}
+
+// SetUploadedAt sets the "uploaded_at" field.
+func (u *InvoiceRequestUpsert) SetUploadedAt(v time.Time) *InvoiceRequestUpsert {
+	u.Set(invoicerequest.FieldUploadedAt, v)
+	return u
+}
+
+// UpdateUploadedAt sets the "uploaded_at" field to the value that was provided on create.
+func (u *InvoiceRequestUpsert) UpdateUploadedAt() *InvoiceRequestUpsert {
+	u.SetExcluded(invoicerequest.FieldUploadedAt)
+	return u
+}
+
+// ClearUploadedAt clears the value of the "uploaded_at" field.
+func (u *InvoiceRequestUpsert) ClearUploadedAt() *InvoiceRequestUpsert {
+	u.SetNull(invoicerequest.FieldUploadedAt)
 	return u
 }
 
@@ -1007,6 +1162,97 @@ func (u *InvoiceRequestUpsertOne) UpdateAdminNote() *InvoiceRequestUpsertOne {
 func (u *InvoiceRequestUpsertOne) ClearAdminNote() *InvoiceRequestUpsertOne {
 	return u.Update(func(s *InvoiceRequestUpsert) {
 		s.ClearAdminNote()
+	})
+}
+
+// SetFilePath sets the "file_path" field.
+func (u *InvoiceRequestUpsertOne) SetFilePath(v string) *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.SetFilePath(v)
+	})
+}
+
+// UpdateFilePath sets the "file_path" field to the value that was provided on create.
+func (u *InvoiceRequestUpsertOne) UpdateFilePath() *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.UpdateFilePath()
+	})
+}
+
+// ClearFilePath clears the value of the "file_path" field.
+func (u *InvoiceRequestUpsertOne) ClearFilePath() *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.ClearFilePath()
+	})
+}
+
+// SetFileName sets the "file_name" field.
+func (u *InvoiceRequestUpsertOne) SetFileName(v string) *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.SetFileName(v)
+	})
+}
+
+// UpdateFileName sets the "file_name" field to the value that was provided on create.
+func (u *InvoiceRequestUpsertOne) UpdateFileName() *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.UpdateFileName()
+	})
+}
+
+// ClearFileName clears the value of the "file_name" field.
+func (u *InvoiceRequestUpsertOne) ClearFileName() *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.ClearFileName()
+	})
+}
+
+// SetFileSize sets the "file_size" field.
+func (u *InvoiceRequestUpsertOne) SetFileSize(v int64) *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.SetFileSize(v)
+	})
+}
+
+// AddFileSize adds v to the "file_size" field.
+func (u *InvoiceRequestUpsertOne) AddFileSize(v int64) *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.AddFileSize(v)
+	})
+}
+
+// UpdateFileSize sets the "file_size" field to the value that was provided on create.
+func (u *InvoiceRequestUpsertOne) UpdateFileSize() *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.UpdateFileSize()
+	})
+}
+
+// ClearFileSize clears the value of the "file_size" field.
+func (u *InvoiceRequestUpsertOne) ClearFileSize() *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.ClearFileSize()
+	})
+}
+
+// SetUploadedAt sets the "uploaded_at" field.
+func (u *InvoiceRequestUpsertOne) SetUploadedAt(v time.Time) *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.SetUploadedAt(v)
+	})
+}
+
+// UpdateUploadedAt sets the "uploaded_at" field to the value that was provided on create.
+func (u *InvoiceRequestUpsertOne) UpdateUploadedAt() *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.UpdateUploadedAt()
+	})
+}
+
+// ClearUploadedAt clears the value of the "uploaded_at" field.
+func (u *InvoiceRequestUpsertOne) ClearUploadedAt() *InvoiceRequestUpsertOne {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.ClearUploadedAt()
 	})
 }
 
@@ -1519,6 +1765,97 @@ func (u *InvoiceRequestUpsertBulk) UpdateAdminNote() *InvoiceRequestUpsertBulk {
 func (u *InvoiceRequestUpsertBulk) ClearAdminNote() *InvoiceRequestUpsertBulk {
 	return u.Update(func(s *InvoiceRequestUpsert) {
 		s.ClearAdminNote()
+	})
+}
+
+// SetFilePath sets the "file_path" field.
+func (u *InvoiceRequestUpsertBulk) SetFilePath(v string) *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.SetFilePath(v)
+	})
+}
+
+// UpdateFilePath sets the "file_path" field to the value that was provided on create.
+func (u *InvoiceRequestUpsertBulk) UpdateFilePath() *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.UpdateFilePath()
+	})
+}
+
+// ClearFilePath clears the value of the "file_path" field.
+func (u *InvoiceRequestUpsertBulk) ClearFilePath() *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.ClearFilePath()
+	})
+}
+
+// SetFileName sets the "file_name" field.
+func (u *InvoiceRequestUpsertBulk) SetFileName(v string) *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.SetFileName(v)
+	})
+}
+
+// UpdateFileName sets the "file_name" field to the value that was provided on create.
+func (u *InvoiceRequestUpsertBulk) UpdateFileName() *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.UpdateFileName()
+	})
+}
+
+// ClearFileName clears the value of the "file_name" field.
+func (u *InvoiceRequestUpsertBulk) ClearFileName() *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.ClearFileName()
+	})
+}
+
+// SetFileSize sets the "file_size" field.
+func (u *InvoiceRequestUpsertBulk) SetFileSize(v int64) *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.SetFileSize(v)
+	})
+}
+
+// AddFileSize adds v to the "file_size" field.
+func (u *InvoiceRequestUpsertBulk) AddFileSize(v int64) *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.AddFileSize(v)
+	})
+}
+
+// UpdateFileSize sets the "file_size" field to the value that was provided on create.
+func (u *InvoiceRequestUpsertBulk) UpdateFileSize() *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.UpdateFileSize()
+	})
+}
+
+// ClearFileSize clears the value of the "file_size" field.
+func (u *InvoiceRequestUpsertBulk) ClearFileSize() *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.ClearFileSize()
+	})
+}
+
+// SetUploadedAt sets the "uploaded_at" field.
+func (u *InvoiceRequestUpsertBulk) SetUploadedAt(v time.Time) *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.SetUploadedAt(v)
+	})
+}
+
+// UpdateUploadedAt sets the "uploaded_at" field to the value that was provided on create.
+func (u *InvoiceRequestUpsertBulk) UpdateUploadedAt() *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.UpdateUploadedAt()
+	})
+}
+
+// ClearUploadedAt clears the value of the "uploaded_at" field.
+func (u *InvoiceRequestUpsertBulk) ClearUploadedAt() *InvoiceRequestUpsertBulk {
+	return u.Update(func(s *InvoiceRequestUpsert) {
+		s.ClearUploadedAt()
 	})
 }
 

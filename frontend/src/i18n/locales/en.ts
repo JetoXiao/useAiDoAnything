@@ -633,6 +633,7 @@ export default {
     myOrders: 'My Orders',
     supportContact: 'Support',
     orderManagement: 'Orders',
+    invoiceRequests: 'Invoice Requests',
     paymentDashboard: 'Payment Dashboard',
     paymentConfig: 'Payment Config',
     paymentPlans: 'Plans',

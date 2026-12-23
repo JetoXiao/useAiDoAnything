@@ -872,6 +872,7 @@ const adminNavItems = computed((): NavItem[] => {
       children: [
         { path: '/admin/orders/dashboard', label: t('nav.paymentDashboard'), icon: ChartIcon, permissionKey: 'admin_order_dashboard' },
         { path: '/admin/orders', label: t('nav.orderManagement'), icon: OrderIcon, permissionKey: 'admin_orders' },
+        { path: '/admin/invoices', label: t('nav.invoiceRequests'), icon: OrderIcon, permissionKey: 'admin_orders' },
         { path: '/admin/orders/plans', label: t('nav.paymentPlans'), icon: CreditCardIcon, permissionKey: 'admin_order_plans' },
       ],
     },

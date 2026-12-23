@@ -429,8 +429,8 @@ func (h *PaymentHandler) CreateInvoiceRequest(c *gin.Context) {
 		return
 	}
 	req.PaymentType = strings.ToLower(strings.TrimSpace(req.PaymentType))
-	if req.PaymentType != payment.TypeAlipay && req.PaymentType != payment.TypeWxpay {
-		response.BadRequest(c, "payment_type must be alipay or wxpay")
+	if req.PaymentType != payment.TypeAlipay {
+		response.BadRequest(c, "invoice payment_type must be alipay")
 		return
 	}
 	result, err := h.paymentService.CreateInvoiceRequest(c.Request.Context(), subject.UserID, req, service.CreateInvoicePaymentContext{ClientIP: c.ClientIP(), IsMobile: isMobile(c), SrcHost: c.Request.Host, SrcURL: c.Request.Referer(), ReturnURL: req.ReturnURL})
@@ -439,6 +439,39 @@ func (h *PaymentHandler) CreateInvoiceRequest(c *gin.Context) {
 		return
 	}
 	response.Created(c, result)
+}
+
+func (h *PaymentHandler) GetInvoiceHistory(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+	items, err := h.paymentService.ListUserInvoiceRequests(c.Request.Context(), subject.UserID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, items)
+}
+
+func (h *PaymentHandler) DownloadInvoice(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "Invalid invoice ID")
+		return
+	}
+	file, err := h.paymentService.GetInvoiceFile(c.Request.Context(), id, subject.UserID, false)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, file.Name))
+	c.Header("Content-Length", strconv.FormatInt(file.Size, 10))
+	c.File(file.Path)
 }
 
 // GetOrder returns a single order for the authenticated user.

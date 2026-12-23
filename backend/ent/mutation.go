@@ -19916,6 +19916,11 @@ type InvoiceRequestMutation struct {
 	email               *string
 	phone               *string
 	admin_note          *string
+	file_path           *string
+	file_name           *string
+	file_size           *int64
+	addfile_size        *int64
+	uploaded_at         *time.Time
 	delivered_at        *time.Time
 	delivered_by        *int64
 	adddelivered_by     *int64
@@ -20633,6 +20638,223 @@ func (m *InvoiceRequestMutation) ResetAdminNote() {
 	delete(m.clearedFields, invoicerequest.FieldAdminNote)
 }
 
+// SetFilePath sets the "file_path" field.
+func (m *InvoiceRequestMutation) SetFilePath(s string) {
+	m.file_path = &s
+}
+
+// FilePath returns the value of the "file_path" field in the mutation.
+func (m *InvoiceRequestMutation) FilePath() (r string, exists bool) {
+	v := m.file_path
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFilePath returns the old "file_path" field's value of the InvoiceRequest entity.
+// If the InvoiceRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InvoiceRequestMutation) OldFilePath(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFilePath is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFilePath requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFilePath: %w", err)
+	}
+	return oldValue.FilePath, nil
+}
+
+// ClearFilePath clears the value of the "file_path" field.
+func (m *InvoiceRequestMutation) ClearFilePath() {
+	m.file_path = nil
+	m.clearedFields[invoicerequest.FieldFilePath] = struct{}{}
+}
+
+// FilePathCleared returns if the "file_path" field was cleared in this mutation.
+func (m *InvoiceRequestMutation) FilePathCleared() bool {
+	_, ok := m.clearedFields[invoicerequest.FieldFilePath]
+	return ok
+}
+
+// ResetFilePath resets all changes to the "file_path" field.
+func (m *InvoiceRequestMutation) ResetFilePath() {
+	m.file_path = nil
+	delete(m.clearedFields, invoicerequest.FieldFilePath)
+}
+
+// SetFileName sets the "file_name" field.
+func (m *InvoiceRequestMutation) SetFileName(s string) {
+	m.file_name = &s
+}
+
+// FileName returns the value of the "file_name" field in the mutation.
+func (m *InvoiceRequestMutation) FileName() (r string, exists bool) {
+	v := m.file_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileName returns the old "file_name" field's value of the InvoiceRequest entity.
+// If the InvoiceRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InvoiceRequestMutation) OldFileName(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileName: %w", err)
+	}
+	return oldValue.FileName, nil
+}
+
+// ClearFileName clears the value of the "file_name" field.
+func (m *InvoiceRequestMutation) ClearFileName() {
+	m.file_name = nil
+	m.clearedFields[invoicerequest.FieldFileName] = struct{}{}
+}
+
+// FileNameCleared returns if the "file_name" field was cleared in this mutation.
+func (m *InvoiceRequestMutation) FileNameCleared() bool {
+	_, ok := m.clearedFields[invoicerequest.FieldFileName]
+	return ok
+}
+
+// ResetFileName resets all changes to the "file_name" field.
+func (m *InvoiceRequestMutation) ResetFileName() {
+	m.file_name = nil
+	delete(m.clearedFields, invoicerequest.FieldFileName)
+}
+
+// SetFileSize sets the "file_size" field.
+func (m *InvoiceRequestMutation) SetFileSize(i int64) {
+	m.file_size = &i
+	m.addfile_size = nil
+}
+
+// FileSize returns the value of the "file_size" field in the mutation.
+func (m *InvoiceRequestMutation) FileSize() (r int64, exists bool) {
+	v := m.file_size
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileSize returns the old "file_size" field's value of the InvoiceRequest entity.
+// If the InvoiceRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InvoiceRequestMutation) OldFileSize(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileSize is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileSize requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileSize: %w", err)
+	}
+	return oldValue.FileSize, nil
+}
+
+// AddFileSize adds i to the "file_size" field.
+func (m *InvoiceRequestMutation) AddFileSize(i int64) {
+	if m.addfile_size != nil {
+		*m.addfile_size += i
+	} else {
+		m.addfile_size = &i
+	}
+}
+
+// AddedFileSize returns the value that was added to the "file_size" field in this mutation.
+func (m *InvoiceRequestMutation) AddedFileSize() (r int64, exists bool) {
+	v := m.addfile_size
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearFileSize clears the value of the "file_size" field.
+func (m *InvoiceRequestMutation) ClearFileSize() {
+	m.file_size = nil
+	m.addfile_size = nil
+	m.clearedFields[invoicerequest.FieldFileSize] = struct{}{}
+}
+
+// FileSizeCleared returns if the "file_size" field was cleared in this mutation.
+func (m *InvoiceRequestMutation) FileSizeCleared() bool {
+	_, ok := m.clearedFields[invoicerequest.FieldFileSize]
+	return ok
+}
+
+// ResetFileSize resets all changes to the "file_size" field.
+func (m *InvoiceRequestMutation) ResetFileSize() {
+	m.file_size = nil
+	m.addfile_size = nil
+	delete(m.clearedFields, invoicerequest.FieldFileSize)
+}
+
+// SetUploadedAt sets the "uploaded_at" field.
+func (m *InvoiceRequestMutation) SetUploadedAt(t time.Time) {
+	m.uploaded_at = &t
+}
+
+// UploadedAt returns the value of the "uploaded_at" field in the mutation.
+func (m *InvoiceRequestMutation) UploadedAt() (r time.Time, exists bool) {
+	v := m.uploaded_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUploadedAt returns the old "uploaded_at" field's value of the InvoiceRequest entity.
+// If the InvoiceRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InvoiceRequestMutation) OldUploadedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUploadedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUploadedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUploadedAt: %w", err)
+	}
+	return oldValue.UploadedAt, nil
+}
+
+// ClearUploadedAt clears the value of the "uploaded_at" field.
+func (m *InvoiceRequestMutation) ClearUploadedAt() {
+	m.uploaded_at = nil
+	m.clearedFields[invoicerequest.FieldUploadedAt] = struct{}{}
+}
+
+// UploadedAtCleared returns if the "uploaded_at" field was cleared in this mutation.
+func (m *InvoiceRequestMutation) UploadedAtCleared() bool {
+	_, ok := m.clearedFields[invoicerequest.FieldUploadedAt]
+	return ok
+}
+
+// ResetUploadedAt resets all changes to the "uploaded_at" field.
+func (m *InvoiceRequestMutation) ResetUploadedAt() {
+	m.uploaded_at = nil
+	delete(m.clearedFields, invoicerequest.FieldUploadedAt)
+}
+
 // SetDeliveredAt sets the "delivered_at" field.
 func (m *InvoiceRequestMutation) SetDeliveredAt(t time.Time) {
 	m.delivered_at = &t
@@ -20858,7 +21080,7 @@ func (m *InvoiceRequestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InvoiceRequestMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 21)
 	if m.user_id != nil {
 		fields = append(fields, invoicerequest.FieldUserID)
 	}
@@ -20897,6 +21119,18 @@ func (m *InvoiceRequestMutation) Fields() []string {
 	}
 	if m.admin_note != nil {
 		fields = append(fields, invoicerequest.FieldAdminNote)
+	}
+	if m.file_path != nil {
+		fields = append(fields, invoicerequest.FieldFilePath)
+	}
+	if m.file_name != nil {
+		fields = append(fields, invoicerequest.FieldFileName)
+	}
+	if m.file_size != nil {
+		fields = append(fields, invoicerequest.FieldFileSize)
+	}
+	if m.uploaded_at != nil {
+		fields = append(fields, invoicerequest.FieldUploadedAt)
 	}
 	if m.delivered_at != nil {
 		fields = append(fields, invoicerequest.FieldDeliveredAt)
@@ -20944,6 +21178,14 @@ func (m *InvoiceRequestMutation) Field(name string) (ent.Value, bool) {
 		return m.Phone()
 	case invoicerequest.FieldAdminNote:
 		return m.AdminNote()
+	case invoicerequest.FieldFilePath:
+		return m.FilePath()
+	case invoicerequest.FieldFileName:
+		return m.FileName()
+	case invoicerequest.FieldFileSize:
+		return m.FileSize()
+	case invoicerequest.FieldUploadedAt:
+		return m.UploadedAt()
 	case invoicerequest.FieldDeliveredAt:
 		return m.DeliveredAt()
 	case invoicerequest.FieldDeliveredBy:
@@ -20987,6 +21229,14 @@ func (m *InvoiceRequestMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldPhone(ctx)
 	case invoicerequest.FieldAdminNote:
 		return m.OldAdminNote(ctx)
+	case invoicerequest.FieldFilePath:
+		return m.OldFilePath(ctx)
+	case invoicerequest.FieldFileName:
+		return m.OldFileName(ctx)
+	case invoicerequest.FieldFileSize:
+		return m.OldFileSize(ctx)
+	case invoicerequest.FieldUploadedAt:
+		return m.OldUploadedAt(ctx)
 	case invoicerequest.FieldDeliveredAt:
 		return m.OldDeliveredAt(ctx)
 	case invoicerequest.FieldDeliveredBy:
@@ -21095,6 +21345,34 @@ func (m *InvoiceRequestMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetAdminNote(v)
 		return nil
+	case invoicerequest.FieldFilePath:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFilePath(v)
+		return nil
+	case invoicerequest.FieldFileName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileName(v)
+		return nil
+	case invoicerequest.FieldFileSize:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileSize(v)
+		return nil
+	case invoicerequest.FieldUploadedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUploadedAt(v)
+		return nil
 	case invoicerequest.FieldDeliveredAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -21146,6 +21424,9 @@ func (m *InvoiceRequestMutation) AddedFields() []string {
 	if m.addfee_amount != nil {
 		fields = append(fields, invoicerequest.FieldFeeAmount)
 	}
+	if m.addfile_size != nil {
+		fields = append(fields, invoicerequest.FieldFileSize)
+	}
 	if m.adddelivered_by != nil {
 		fields = append(fields, invoicerequest.FieldDeliveredBy)
 	}
@@ -21167,6 +21448,8 @@ func (m *InvoiceRequestMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedFeeRate()
 	case invoicerequest.FieldFeeAmount:
 		return m.AddedFeeAmount()
+	case invoicerequest.FieldFileSize:
+		return m.AddedFileSize()
 	case invoicerequest.FieldDeliveredBy:
 		return m.AddedDeliveredBy()
 	}
@@ -21213,6 +21496,13 @@ func (m *InvoiceRequestMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddFeeAmount(v)
 		return nil
+	case invoicerequest.FieldFileSize:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFileSize(v)
+		return nil
 	case invoicerequest.FieldDeliveredBy:
 		v, ok := value.(int64)
 		if !ok {
@@ -21236,6 +21526,18 @@ func (m *InvoiceRequestMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(invoicerequest.FieldAdminNote) {
 		fields = append(fields, invoicerequest.FieldAdminNote)
+	}
+	if m.FieldCleared(invoicerequest.FieldFilePath) {
+		fields = append(fields, invoicerequest.FieldFilePath)
+	}
+	if m.FieldCleared(invoicerequest.FieldFileName) {
+		fields = append(fields, invoicerequest.FieldFileName)
+	}
+	if m.FieldCleared(invoicerequest.FieldFileSize) {
+		fields = append(fields, invoicerequest.FieldFileSize)
+	}
+	if m.FieldCleared(invoicerequest.FieldUploadedAt) {
+		fields = append(fields, invoicerequest.FieldUploadedAt)
 	}
 	if m.FieldCleared(invoicerequest.FieldDeliveredAt) {
 		fields = append(fields, invoicerequest.FieldDeliveredAt)
@@ -21265,6 +21567,18 @@ func (m *InvoiceRequestMutation) ClearField(name string) error {
 		return nil
 	case invoicerequest.FieldAdminNote:
 		m.ClearAdminNote()
+		return nil
+	case invoicerequest.FieldFilePath:
+		m.ClearFilePath()
+		return nil
+	case invoicerequest.FieldFileName:
+		m.ClearFileName()
+		return nil
+	case invoicerequest.FieldFileSize:
+		m.ClearFileSize()
+		return nil
+	case invoicerequest.FieldUploadedAt:
+		m.ClearUploadedAt()
 		return nil
 	case invoicerequest.FieldDeliveredAt:
 		m.ClearDeliveredAt()
@@ -21318,6 +21632,18 @@ func (m *InvoiceRequestMutation) ResetField(name string) error {
 		return nil
 	case invoicerequest.FieldAdminNote:
 		m.ResetAdminNote()
+		return nil
+	case invoicerequest.FieldFilePath:
+		m.ResetFilePath()
+		return nil
+	case invoicerequest.FieldFileName:
+		m.ResetFileName()
+		return nil
+	case invoicerequest.FieldFileSize:
+		m.ResetFileSize()
+		return nil
+	case invoicerequest.FieldUploadedAt:
+		m.ResetUploadedAt()
 		return nil
 	case invoicerequest.FieldDeliveredAt:
 		m.ResetDeliveredAt()
