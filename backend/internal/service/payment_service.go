@@ -19,6 +19,55 @@ import (
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 )
 
+const invoiceItemName = "生产生活服务"
+
+type InvoiceEligibleOrder struct {
+	ID         int64     `json:"id"`
+	OutTradeNo string    `json:"out_trade_no"`
+	Amount     float64   `json:"amount"`
+	PayAmount  float64   `json:"pay_amount"`
+	PaidAt     time.Time `json:"paid_at"`
+}
+
+type InvoiceRequestInput struct {
+	OrderIDs    []int64 `json:"order_ids"`
+	PaymentType string  `json:"payment_type"`
+	Title       string  `json:"title"`
+	TaxNumber   string  `json:"tax_number"`
+	Email       string  `json:"email"`
+	Phone       string  `json:"phone"`
+	ReturnURL   string  `json:"return_url"`
+}
+
+type InvoiceRequestResult struct {
+	ID             int64   `json:"id"`
+	Status         string  `json:"status"`
+	TotalAmount    float64 `json:"total_amount"`
+	FeeRate        float64 `json:"fee_rate"`
+	FeeAmount      float64 `json:"fee_amount"`
+	PayableAmount  float64 `json:"payable_amount"`
+	InvoiceCompany string  `json:"invoice_company"`
+	InvoiceItem    string  `json:"invoice_item"`
+	OrderIDs       []int64 `json:"order_ids"`
+}
+
+func invoiceFeeRate(amount float64) float64 {
+	switch {
+	case amount < 100:
+		return 9
+	case amount < 500:
+		return 6
+	case amount < 1600:
+		return 5
+	case amount < 4000:
+		return 4
+	case amount < 10000:
+		return 3
+	default:
+		return 2
+	}
+}
+
 // --- Order Status Constants ---
 
 const (
@@ -71,23 +120,24 @@ func generateRandomString(n int) string {
 }
 
 type CreateOrderRequest struct {
-	UserID          int64
-	TargetUserID    int64
-	TargetUserEmail string
-	Amount          float64
-	PaymentAmount   float64
-	PaymentType     string
-	OpenID          string
-	ClientIP        string
-	IsMobile        bool
-	IsWeChatBrowser bool
-	SrcHost         string
-	SrcURL          string
-	ReturnURL       string
-	PaymentSource   string
-	OrderType       string
-	PlanID          int64
-	Locale          string
+	UserID           int64
+	TargetUserID     int64
+	TargetUserEmail  string
+	Amount           float64
+	PaymentAmount    float64
+	PaymentType      string
+	OpenID           string
+	ClientIP         string
+	IsMobile         bool
+	IsWeChatBrowser  bool
+	SrcHost          string
+	SrcURL           string
+	ReturnURL        string
+	PaymentSource    string
+	OrderType        string
+	PlanID           int64
+	InvoiceRequestID int64
+	Locale           string
 }
 
 type SubscriptionTargetUserOption struct {

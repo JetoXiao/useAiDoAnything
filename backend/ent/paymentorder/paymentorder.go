@@ -48,6 +48,8 @@ const (
 	FieldPlanID = "plan_id"
 	// FieldSubscriptionGroupID holds the string denoting the subscription_group_id field in the database.
 	FieldSubscriptionGroupID = "subscription_group_id"
+	// FieldInvoiceRequestID holds the string denoting the invoice_request_id field in the database.
+	FieldInvoiceRequestID = "invoice_request_id"
 	// FieldSubscriptionDays holds the string denoting the subscription_days field in the database.
 	FieldSubscriptionDays = "subscription_days"
 	// FieldProviderInstanceID holds the string denoting the provider_instance_id field in the database.
@@ -125,6 +127,7 @@ var Columns = []string{
 	FieldOrderType,
 	FieldPlanID,
 	FieldSubscriptionGroupID,
+	FieldInvoiceRequestID,
 	FieldSubscriptionDays,
 	FieldProviderInstanceID,
 	FieldProviderKey,
@@ -297,6 +300,11 @@ func ByPlanID(opts ...sql.OrderTermOption) OrderOption {
 // BySubscriptionGroupID orders the results by the subscription_group_id field.
 func BySubscriptionGroupID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSubscriptionGroupID, opts...).ToFunc()
+}
+
+// ByInvoiceRequestID orders the results by the invoice_request_id field.
+func ByInvoiceRequestID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldInvoiceRequestID, opts...).ToFunc()
 }
 
 // BySubscriptionDays orders the results by the subscription_days field.

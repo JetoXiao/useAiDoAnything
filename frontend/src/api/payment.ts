@@ -13,7 +13,9 @@ import type {
   CreateOrderRequest,
   CreateOrderResult,
   PaymentOrder,
-  PaymentSubscriptionTargetUser
+  PaymentSubscriptionTargetUser,
+  InvoiceEligibleOrder,
+  InvoiceSubmissionResult
 } from '@/types/payment'
 import type { BasePaginationResponse } from '@/types'
 
@@ -93,5 +95,13 @@ export const paymentAPI = {
   /** Get provider instance IDs that allow user refund */
   getRefundEligibleProviders() {
     return apiClient.get<{ provider_instance_ids: string[] }>('/payment/orders/refund-eligible-providers')
+  },
+
+  getInvoiceEligibleOrders() {
+    return apiClient.get<InvoiceEligibleOrder[]>('/payment/orders/invoice-eligible')
+  },
+
+  createInvoiceRequest(data: { order_ids: number[]; title: string; tax_number: string; email: string; phone?: string; payment_type: 'alipay' | 'wxpay'; return_url: string }) {
+    return apiClient.post<InvoiceSubmissionResult>('/payment/orders/invoice', data)
   }
 }

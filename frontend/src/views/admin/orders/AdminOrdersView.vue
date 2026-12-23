@@ -1,6 +1,19 @@
 <template>
   <AppLayout>
     <div class="space-y-4">
+      <div class="card p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <div><h2 class="font-semibold text-gray-900 dark:text-white">开票申请</h2><p class="text-xs text-gray-500">税点支付成功后在此人工处理并标记交付</p></div>
+          <button class="btn btn-secondary" :disabled="invoiceLoading" @click="loadInvoices">刷新</button>
+        </div>
+        <div v-if="invoiceLoading" class="py-5 text-center text-sm text-gray-500">加载中...</div>
+        <div v-else-if="!invoiceRequests.length" class="py-5 text-center text-sm text-gray-500">暂无待处理开票申请</div>
+        <div v-else class="overflow-x-auto">
+          <table class="min-w-full text-sm"><thead><tr class="border-b text-left text-xs text-gray-500 dark:border-dark-600"><th class="p-2">申请/用户</th><th class="p-2">发票信息</th><th class="p-2">金额/服务费</th><th class="p-2">订单</th><th class="p-2">操作</th></tr></thead>
+            <tbody><tr v-for="item in invoiceRequests" :key="item.id" class="border-b dark:border-dark-700"><td class="p-2"><div>#{{ item.id }}</div><div class="text-xs text-gray-500">{{ item.user_email }}</div></td><td class="p-2"><div>{{ item.title }}</div><div class="text-xs text-gray-500">税号：{{ item.tax_number }}</div><div class="text-xs text-gray-500">{{ item.email }} {{ item.phone || '' }}</div></td><td class="p-2"><div>¥{{ item.total_amount.toFixed(2) }}</div><div class="text-xs text-gray-500">{{ item.fee_rate }}% / ¥{{ item.fee_amount.toFixed(2) }}</div></td><td class="p-2 text-xs">{{ item.order_ids.map(id => '#' + id).join(', ') }}</td><td class="p-2"><button v-if="item.status === 'PENDING'" class="btn btn-primary px-3 py-1 text-xs" @click="deliverInvoice(item)">标记已交付</button><span v-else class="text-xs text-gray-500">{{ item.status === 'AWAITING_PAYMENT' ? '待支付' : '已交付' }}</span></td></tr></tbody>
+          </table>
+        </div>
+      </div>
       <!-- Filters -->
       <div class="card p-4">
         <div class="flex flex-wrap items-center gap-3">
@@ -45,7 +58,7 @@
               <Icon name="refresh" size="sm" />
               {{ t('payment.admin.retryRefund') }}
             </button>
-            <button v-else-if="row.status === 'COMPLETED' || row.status === 'PARTIALLY_REFUNDED'" @click="openRefundDialog(row)" class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20">
+            <button v-else-if="row.order_type !== 'invoice' && (row.status === 'COMPLETED' || row.status === 'PARTIALLY_REFUNDED')" @click="openRefundDialog(row)" class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20">
               <Icon name="dollar" size="sm" />
               {{ t('payment.admin.refund') }}
             </button>
@@ -116,6 +129,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { adminPaymentAPI } from '@/api/admin/payment'
+import type { AdminInvoiceRequest } from '@/api/admin/payment'
 import { extractI18nErrorMessage } from '@/utils/apiError'
 import { formatOrderDateTime, formatOrderPayAmount, formatOrderCreditedAmount } from '@/components/payment/orderUtils'
 import type { PaymentOrder } from '@/types/payment'
@@ -149,6 +163,28 @@ const showDetailDialog = ref(false)
 const showRefundDialog = ref(false)
 const refundSubmitting = ref(false)
 const orderAuditLogs = ref<AuditLog[]>([])
+const invoiceLoading = ref(false)
+const invoiceRequests = ref<AdminInvoiceRequest[]>([])
+
+async function loadInvoices() {
+  invoiceLoading.value = true
+  try {
+    const res = await adminPaymentAPI.getInvoiceRequests({ page: 1, page_size: 100 })
+    invoiceRequests.value = res.data.items || []
+  } catch (err: unknown) {
+    appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error')))
+  } finally { invoiceLoading.value = false }
+}
+
+async function deliverInvoice(item: AdminInvoiceRequest) {
+  try {
+    await adminPaymentAPI.markInvoiceDelivered(item.id)
+    appStore.showSuccess('已标记为人工交付')
+    await loadInvoices()
+  } catch (err: unknown) {
+    appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error')))
+  }
+}
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 function debounceLoadOrders() {
@@ -239,5 +275,5 @@ async function handleRefund(data: { amount: number; reason: string; deduct_balan
 
 function formatDateTime(dateStr: string): string { return formatOrderDateTime(dateStr) }
 
-onMounted(() => loadOrders())
+onMounted(() => { loadOrders(); loadInvoices() })
 </script>

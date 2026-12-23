@@ -20,7 +20,7 @@ export type OrderStatus =
 
 export type PaymentType = 'alipay' | 'wxpay' | 'alipay_direct' | 'wxpay_direct' | 'stripe' | 'easypay' | 'airwallex' | 'usdt' | 'infini' | 'balance'
 
-export type OrderType = 'balance' | 'subscription'
+export type OrderType = 'balance' | 'subscription' | 'invoice'
 
 // ==================== Configuration ====================
 
@@ -103,6 +103,29 @@ export interface PaymentOrder {
   refund_request_reason?: string
   plan_id?: number
   provider_instance_id?: string
+}
+
+export interface InvoiceEligibleOrder {
+  id: number
+  out_trade_no: string
+  amount: number
+  pay_amount: number
+  paid_at: string
+}
+
+export interface InvoiceSubmissionResult {
+  invoice: {
+    id: number
+    status: string
+    total_amount: number
+    fee_rate: number
+    fee_amount: number
+    payable_amount: number
+    invoice_company: string
+    invoice_item: string
+    order_ids: number[]
+  }
+  payment: CreateOrderResult
 }
 
 // ==================== Plans & Channels ====================

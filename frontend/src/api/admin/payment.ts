@@ -13,6 +13,26 @@ import type {
 } from '@/types/payment'
 import type { BasePaginationResponse } from '@/types'
 
+export interface AdminInvoiceRequest {
+  id: number
+  user_id: number
+  user_email: string
+  status: 'AWAITING_PAYMENT' | 'PENDING' | 'DELIVERED'
+  total_amount: number
+  fee_rate: number
+  fee_amount: number
+  invoice_company: string
+  invoice_item: string
+  title: string
+  tax_number: string
+  email: string
+  phone?: string
+  admin_note?: string
+  delivered_at?: string
+  created_at: string
+  order_ids: number[]
+}
+
 /** Admin-facing payment config returned by GET /admin/payment/config */
 export interface AdminPaymentConfig {
   enabled: boolean
@@ -114,6 +134,14 @@ export const adminPaymentAPI = {
   /** Process a refund */
   refundOrder(id: number, data: { amount: number; reason: string; deduct_balance?: boolean; force?: boolean }) {
     return apiClient.post(`/admin/payment/orders/${id}/refund`, data)
+  },
+
+  getInvoiceRequests(params?: { page?: number; page_size?: number; status?: string }) {
+    return apiClient.get<BasePaginationResponse<AdminInvoiceRequest>>('/admin/payment/invoices', { params })
+  },
+
+  markInvoiceDelivered(id: number, note = '') {
+    return apiClient.post(`/admin/payment/invoices/${id}/deliver`, { note })
   },
 
   // ==================== Channels ====================

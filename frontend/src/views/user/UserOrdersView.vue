@@ -9,6 +9,7 @@
             <button @click="fetchOrders" :disabled="loading" class="btn btn-secondary" :title="t('common.refresh')">
               <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
             </button>
+            <button class="btn btn-secondary" @click="openInvoiceDialog">申请开票</button>
             <button class="btn btn-primary" @click="router.push('/purchase')">{{ t('payment.result.backToRecharge') }}</button>
           </div>
         </div>
@@ -52,6 +53,40 @@
       </template>
     </BaseDialog>
 
+    <BaseDialog :show="invoiceDialog" title="申请开票" width="wide" @close="invoiceDialog = false">
+      <div class="space-y-4">
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+          <p class="font-semibold">提交前请确认</p>
+          <p class="mt-1">开票公司为随机公司，大概率为商贸公司，实际名称以票面为准。</p>
+          <p>开票项目固定为 <strong>生产生活服务</strong>。支付服务费后由平台人工开具并交付，不会自动下发。</p>
+        </div>
+        <div v-if="invoiceLoading" class="py-8 text-center text-sm text-gray-500">加载可开票订单...</div>
+        <div v-else-if="!invoiceOrders.length" class="py-8 text-center text-sm text-gray-500">暂无可开票的已支付订单</div>
+        <div v-else class="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-gray-200 p-3 dark:border-dark-600">
+          <label v-for="order in invoiceOrders" :key="order.id" class="flex cursor-pointer items-center gap-3 rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-dark-700">
+            <input v-model="invoiceForm.order_ids" type="checkbox" :value="order.id" class="h-4 w-4 rounded border-gray-300 text-primary-600" />
+            <span class="flex-1"><span class="font-mono text-xs">#{{ order.id }}</span><span class="ml-2 text-xs text-gray-500">{{ order.out_trade_no }}</span></span>
+            <span class="font-medium">¥{{ order.pay_amount.toFixed(2) }}</span>
+          </label>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div><label class="input-label">发票抬头</label><input v-model.trim="invoiceForm.title" class="input mt-1 w-full" placeholder="公司或个人名称" /></div>
+          <div><label class="input-label">税号</label><input v-model.trim="invoiceForm.tax_number" class="input mt-1 w-full" placeholder="统一社会信用代码/税号" /></div>
+          <div><label class="input-label">接收邮箱</label><input v-model.trim="invoiceForm.email" type="email" class="input mt-1 w-full" placeholder="用于人工交付票据" /></div>
+          <div><label class="input-label">联系电话（选填）</label><input v-model.trim="invoiceForm.phone" class="input mt-1 w-full" /></div>
+        </div>
+        <div class="rounded-xl bg-gray-50 p-4 text-sm dark:bg-dark-800">
+          <div class="flex justify-between"><span>含税金额</span><strong>¥{{ invoiceTotal.toFixed(2) }}</strong></div>
+          <div class="mt-2 flex justify-between"><span>服务费率</span><strong>{{ invoiceRate }}%</strong></div>
+          <div class="mt-2 flex justify-between text-base"><span>需支付服务费</span><strong class="text-primary-600">¥{{ invoiceFee.toFixed(2) }}</strong></div>
+          <p class="mt-2 text-xs text-gray-500">费率：0–99.99 元 9%；100–499.99 元 6%；500–1599.99 元 5%；1600–3999.99 元 4%；4000–9999.99 元 3%；10000 元及以上 2%。</p>
+        </div>
+        <div class="flex gap-4"><label class="flex items-center gap-2"><input v-model="invoiceForm.payment_type" type="radio" value="alipay" />支付宝</label><label class="flex items-center gap-2"><input v-model="invoiceForm.payment_type" type="radio" value="wxpay" />微信支付</label></div>
+        <label class="flex items-start gap-2 text-sm"><input v-model="invoiceConfirmed" type="checkbox" class="mt-1" /><span>我已确认开票公司随机、开票项目为“生产生活服务”，并同意支付上述服务费后由平台人工交付票据。</span></label>
+      </div>
+      <template #footer><div class="flex justify-end gap-3"><button class="btn btn-secondary" @click="invoiceDialog = false">取消</button><button class="btn btn-primary" :disabled="!canSubmitInvoice || invoiceSubmitting" @click="submitInvoice">{{ invoiceSubmitting ? '正在提交...' : `确认并支付 ¥${invoiceFee.toFixed(2)}` }}</button></div></template>
+    </BaseDialog>
+
     <!-- Refund Dialog -->
     <BaseDialog :show="!!refundTarget" :title="t('payment.orders.requestRefund')" @close="refundTarget = null">
       <div v-if="refundTarget" class="space-y-4">
@@ -87,7 +122,7 @@ import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores'
 import { paymentAPI } from '@/api/payment'
 import { extractI18nErrorMessage } from '@/utils/apiError'
-import type { PaymentOrder } from '@/types/payment'
+import type { InvoiceEligibleOrder, PaymentOrder } from '@/types/payment'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
@@ -109,6 +144,16 @@ const cancelTargetId = ref<number | null>(null)
 const refundTarget = ref<PaymentOrder | null>(null)
 const refundReason = ref('')
 const pagination = reactive({ page: 1, page_size: 20, total: 0 })
+const invoiceDialog = ref(false)
+const invoiceLoading = ref(false)
+const invoiceSubmitting = ref(false)
+const invoiceConfirmed = ref(false)
+const invoiceOrders = ref<InvoiceEligibleOrder[]>([])
+const invoiceForm = reactive({ order_ids: [] as number[], title: '', tax_number: '', email: '', phone: '', payment_type: 'alipay' as 'alipay' | 'wxpay' })
+const invoiceTotal = computed(() => invoiceOrders.value.filter(o => invoiceForm.order_ids.includes(o.id)).reduce((sum, o) => sum + o.pay_amount, 0))
+const invoiceRate = computed(() => invoiceTotal.value < 100 ? 9 : invoiceTotal.value < 500 ? 6 : invoiceTotal.value < 1600 ? 5 : invoiceTotal.value < 4000 ? 4 : invoiceTotal.value < 10000 ? 3 : 2)
+const invoiceFee = computed(() => Math.round(invoiceTotal.value * invoiceRate.value) / 100)
+const canSubmitInvoice = computed(() => invoiceForm.order_ids.length > 0 && !!invoiceForm.title && !!invoiceForm.tax_number && !!invoiceForm.email && invoiceConfirmed.value && invoiceFee.value > 0)
 
 const statusFilters = computed(() => [
   { value: '', label: t('common.all') },
@@ -137,6 +182,31 @@ async function fetchOrders() {
 
 function handlePageChange(page: number) { pagination.page = page; fetchOrders() }
 function handlePageSizeChange(size: number) { pagination.page_size = size; pagination.page = 1; fetchOrders() }
+
+async function openInvoiceDialog() {
+  invoiceDialog.value = true; invoiceLoading.value = true; invoiceConfirmed.value = false; invoiceForm.order_ids = []
+  try { const res = await paymentAPI.getInvoiceEligibleOrders(); invoiceOrders.value = res.data || [] }
+  catch (err: unknown) { appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))) }
+  finally { invoiceLoading.value = false }
+}
+
+async function submitInvoice() {
+  if (!canSubmitInvoice.value) return
+  invoiceSubmitting.value = true
+  try {
+    const res = await paymentAPI.createInvoiceRequest({ ...invoiceForm, return_url: `${window.location.origin}/payment/result` })
+    const payment = res.data.payment
+    invoiceDialog.value = false
+    if (payment.qr_code) {
+      await router.push({ path: '/payment/qrcode', query: { order_id: String(payment.order_id), qr: payment.qr_code, pay_url: payment.pay_url || '', payment_type: payment.payment_type || invoiceForm.payment_type, expires_at: payment.expires_at } })
+    } else if (payment.pay_url) {
+      window.location.href = payment.pay_url
+    } else {
+      await router.push({ path: '/payment/result', query: { order_id: String(payment.order_id), out_trade_no: payment.out_trade_no || '' } })
+    }
+  } catch (err: unknown) { appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))) }
+  finally { invoiceSubmitting.value = false }
+}
 
 function handleCancel(orderId: number) { cancelTargetId.value = orderId }
 
@@ -200,6 +270,7 @@ async function confirmRefund() {
 
 function canRequestRefund(order: PaymentOrder): boolean {
   if (order.status !== 'COMPLETED') return false
+  if (order.order_type === 'invoice') return false
   if (!order.provider_instance_id) return false
   return refundEligibleProviders.value.has(order.provider_instance_id)
 }

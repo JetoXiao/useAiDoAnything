@@ -5,6 +5,7 @@ import (
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
+	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -14,6 +15,44 @@ import (
 type PaymentHandler struct {
 	paymentService *service.PaymentService
 	configService  *service.PaymentConfigService
+}
+
+// ListInvoiceRequests lists invoice requests for manual processing.
+func (h *PaymentHandler) ListInvoiceRequests(c *gin.Context) {
+	page, pageSize := response.ParsePagination(c)
+	items, total, err := h.paymentService.ListInvoiceRequests(c.Request.Context(), c.Query("status"), page, pageSize)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Paginated(c, items, int64(total), page, pageSize)
+}
+
+type markInvoiceDeliveredRequest struct {
+	Note string `json:"note"`
+}
+
+// MarkInvoiceDelivered marks a manually-issued invoice as delivered.
+func (h *PaymentHandler) MarkInvoiceDelivered(c *gin.Context) {
+	id, ok := parseIDParam(c, "id")
+	if !ok {
+		return
+	}
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "Authorization required")
+		return
+	}
+	var req markInvoiceDeliveredRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	if err := h.paymentService.MarkInvoiceDelivered(c.Request.Context(), id, subject.UserID, req.Note); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{"message": "delivered"})
 }
 
 // NewPaymentHandler creates a new admin PaymentHandler.

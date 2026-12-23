@@ -135,6 +135,8 @@ func adminMenuKeyForAPIPath(path string) string {
 		return "admin_order_dashboard"
 	case strings.HasPrefix(p, "/payment/orders"):
 		return "admin_orders"
+	case strings.HasPrefix(p, "/payment/invoices"):
+		return "admin_orders"
 	case strings.HasPrefix(p, "/payment/plans"):
 		return "admin_order_plans"
 	case strings.HasPrefix(p, "/payment/config") || strings.HasPrefix(p, "/payment/providers"):

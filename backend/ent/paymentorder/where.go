@@ -140,6 +140,11 @@ func SubscriptionGroupID(v int64) predicate.PaymentOrder {
 	return predicate.PaymentOrder(sql.FieldEQ(FieldSubscriptionGroupID, v))
 }
 
+// InvoiceRequestID applies equality check predicate on the "invoice_request_id" field. It's identical to InvoiceRequestIDEQ.
+func InvoiceRequestID(v int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldEQ(FieldInvoiceRequestID, v))
+}
+
 // SubscriptionDays applies equality check predicate on the "subscription_days" field. It's identical to SubscriptionDaysEQ.
 func SubscriptionDays(v int) predicate.PaymentOrder {
 	return predicate.PaymentOrder(sql.FieldEQ(FieldSubscriptionDays, v))
@@ -1238,6 +1243,56 @@ func SubscriptionGroupIDIsNil() predicate.PaymentOrder {
 // SubscriptionGroupIDNotNil applies the NotNil predicate on the "subscription_group_id" field.
 func SubscriptionGroupIDNotNil() predicate.PaymentOrder {
 	return predicate.PaymentOrder(sql.FieldNotNull(FieldSubscriptionGroupID))
+}
+
+// InvoiceRequestIDEQ applies the EQ predicate on the "invoice_request_id" field.
+func InvoiceRequestIDEQ(v int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldEQ(FieldInvoiceRequestID, v))
+}
+
+// InvoiceRequestIDNEQ applies the NEQ predicate on the "invoice_request_id" field.
+func InvoiceRequestIDNEQ(v int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldNEQ(FieldInvoiceRequestID, v))
+}
+
+// InvoiceRequestIDIn applies the In predicate on the "invoice_request_id" field.
+func InvoiceRequestIDIn(vs ...int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldIn(FieldInvoiceRequestID, vs...))
+}
+
+// InvoiceRequestIDNotIn applies the NotIn predicate on the "invoice_request_id" field.
+func InvoiceRequestIDNotIn(vs ...int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldNotIn(FieldInvoiceRequestID, vs...))
+}
+
+// InvoiceRequestIDGT applies the GT predicate on the "invoice_request_id" field.
+func InvoiceRequestIDGT(v int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldGT(FieldInvoiceRequestID, v))
+}
+
+// InvoiceRequestIDGTE applies the GTE predicate on the "invoice_request_id" field.
+func InvoiceRequestIDGTE(v int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldGTE(FieldInvoiceRequestID, v))
+}
+
+// InvoiceRequestIDLT applies the LT predicate on the "invoice_request_id" field.
+func InvoiceRequestIDLT(v int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldLT(FieldInvoiceRequestID, v))
+}
+
+// InvoiceRequestIDLTE applies the LTE predicate on the "invoice_request_id" field.
+func InvoiceRequestIDLTE(v int64) predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldLTE(FieldInvoiceRequestID, v))
+}
+
+// InvoiceRequestIDIsNil applies the IsNil predicate on the "invoice_request_id" field.
+func InvoiceRequestIDIsNil() predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldIsNull(FieldInvoiceRequestID))
+}
+
+// InvoiceRequestIDNotNil applies the NotNil predicate on the "invoice_request_id" field.
+func InvoiceRequestIDNotNil() predicate.PaymentOrder {
+	return predicate.PaymentOrder(sql.FieldNotNull(FieldInvoiceRequestID))
 }
 
 // SubscriptionDaysEQ applies the EQ predicate on the "subscription_days" field.

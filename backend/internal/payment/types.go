@@ -43,6 +43,7 @@ const (
 const (
 	OrderTypeBalance      = "balance"
 	OrderTypeSubscription = "subscription"
+	OrderTypeInvoice      = "invoice"
 )
 
 // Entity statuses shared across users, groups, etc.

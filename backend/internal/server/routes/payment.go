@@ -41,6 +41,8 @@ func RegisterPaymentRoutes(
 			orders.POST("/:id/cancel", paymentHandler.CancelOrder)
 			orders.POST("/:id/refund-request", paymentHandler.RequestRefund)
 			orders.GET("/refund-eligible-providers", paymentHandler.GetRefundEligibleProviders)
+			orders.GET("/invoice-eligible", paymentHandler.GetInvoiceEligibleOrders)
+			orders.POST("/invoice", paymentHandler.CreateInvoiceRequest)
 		}
 	}
 
@@ -87,6 +89,11 @@ func RegisterPaymentRoutes(
 			adminOrders.POST("/:id/cancel", adminPaymentHandler.CancelOrder)
 			adminOrders.POST("/:id/retry", adminPaymentHandler.RetryFulfillment)
 			adminOrders.POST("/:id/refund", adminPaymentHandler.ProcessRefund)
+		}
+		invoices := adminGroup.Group("/invoices")
+		{
+			invoices.GET("", adminPaymentHandler.ListInvoiceRequests)
+			invoices.POST("/:id/deliver", adminPaymentHandler.MarkInvoiceDelivered)
 		}
 
 		// Subscription Plans

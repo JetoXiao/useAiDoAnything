@@ -403,6 +403,44 @@ func (h *PaymentHandler) GetMyOrders(c *gin.Context) {
 	response.Paginated(c, sanitizePaymentOrdersForResponse(orders), int64(total), page, pageSize)
 }
 
+// GetInvoiceEligibleOrders lists completed orders that have never been invoiced.
+func (h *PaymentHandler) GetInvoiceEligibleOrders(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+	orders, err := h.paymentService.GetInvoiceEligibleOrders(c.Request.Context(), subject.UserID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, orders)
+}
+
+// CreateInvoiceRequest reserves selected orders and creates the tax/service-fee payment.
+func (h *PaymentHandler) CreateInvoiceRequest(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+	var req service.InvoiceRequestInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	req.PaymentType = strings.ToLower(strings.TrimSpace(req.PaymentType))
+	if req.PaymentType != payment.TypeAlipay && req.PaymentType != payment.TypeWxpay {
+		response.BadRequest(c, "payment_type must be alipay or wxpay")
+		return
+	}
+	result, err := h.paymentService.CreateInvoiceRequest(c.Request.Context(), subject.UserID, req, service.CreateInvoicePaymentContext{ClientIP: c.ClientIP(), IsMobile: isMobile(c), SrcHost: c.Request.Host, SrcURL: c.Request.Referer(), ReturnURL: req.ReturnURL})
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Created(c, result)
+}
+
 // GetOrder returns a single order for the authenticated user.
 // GET /api/v1/payment/orders/:id
 func (h *PaymentHandler) GetOrder(c *gin.Context) {

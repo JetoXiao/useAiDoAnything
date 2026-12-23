@@ -84,6 +84,9 @@ func (PaymentOrder) Fields() []ent.Field {
 		field.Int64("subscription_group_id").
 			Optional().
 			Nillable(),
+		field.Int64("invoice_request_id").
+			Optional().
+			Nillable(),
 		field.Int("subscription_days").
 			Optional().
 			Nillable(),
