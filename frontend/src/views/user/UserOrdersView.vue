@@ -59,7 +59,7 @@
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
           <p class="font-semibold">提交前请确认</p>
           <p class="mt-1">开票公司为随机公司，大概率为商贸公司，实际名称以票面为准。</p>
-          <p>开票项目固定为 <strong>生产生活服务</strong>。支付服务费后由平台人工开具并交付，不会自动下发。</p>
+          <p>开票主类目为 <strong>生产生活服务</strong>。请按实际交易选择子类目。人工交付后，请到「开票历史」下载票据。</p>
         </div>
         <div v-if="invoiceLoading" class="py-8 text-center text-sm text-gray-500">加载可开票订单...</div>
         <div v-else-if="!invoiceOrders.length" class="py-8 text-center text-sm text-gray-500">暂无可开票的已支付订单</div>
@@ -83,8 +83,8 @@
           <div class="mt-2 flex justify-between text-base"><span>需支付服务费</span><strong class="text-primary-600">¥{{ invoiceFee.toFixed(2) }}</strong></div>
           <p class="mt-2 text-xs text-gray-500">费率：0–99.99 元 9%；100–499.99 元 6%；500–1599.99 元 5%；1600–3999.99 元 4%；4000–9999.99 元 3%；10000 元及以上 2%。</p>
         </div>
-        <div class="flex items-center gap-2 text-sm"><span class="inline-flex h-6 w-6 items-center justify-center rounded bg-blue-500 text-xs font-bold text-white">支</span><span>支付宝</span></div>
-        <label class="flex items-start gap-2 text-sm"><input v-model="invoiceConfirmed" type="checkbox" class="mt-1" /><span>我已确认开票公司随机、开票项目为“生产生活服务”，并同意支付上述服务费后由平台人工交付票据。</span></label>
+        <div class="flex items-center gap-2 text-sm"><img :src="alipayIcon" alt="" class="h-5 w-5" /><span>支付宝</span></div>
+        <label class="flex items-start gap-2 text-sm"><input v-model="invoiceConfirmed" type="checkbox" class="mt-1" /><span>我已确认开票公司随机、开票项目为“生产生活服务 · {{ invoiceForm.invoice_item }}”，并同意支付上述服务费后由平台人工交付票据。</span></label>
       </div>
       <template #footer><div class="flex justify-end gap-3"><button class="btn btn-secondary" @click="invoiceDialog = false">取消</button><button class="btn btn-primary" :disabled="!canSubmitInvoice || invoiceSubmitting" @click="submitInvoice">{{ invoiceSubmitting ? '正在提交...' : `确认并支付 ¥${invoiceFee.toFixed(2)}` }}</button></div></template>
     </BaseDialog>
@@ -92,7 +92,7 @@
     <BaseDialog :show="invoiceHistoryDialog" title="开票历史" width="wide" @close="invoiceHistoryDialog = false">
       <div v-if="invoiceHistoryLoading" class="py-8 text-center text-sm text-gray-500">加载中...</div>
       <div v-else-if="!invoiceHistory.length" class="py-8 text-center text-sm text-gray-500">暂无开票申请记录</div>
-      <div v-else class="space-y-3"> <div v-for="item in invoiceHistory" :key="item.id" class="rounded-xl border border-gray-200 p-4 dark:border-dark-600"><div class="flex items-center justify-between"><div><strong>#{{ item.id }}</strong><span class="ml-3 text-sm text-gray-500">{{ formatInvoiceStatus(item.status) }}</span></div><button v-if="item.has_file" class="btn btn-secondary px-3 py-1 text-xs" @click="downloadInvoiceFile(item.id, item.file_name)">下载票据</button></div><div class="mt-2 text-sm">含税金额 ¥{{ item.total_amount.toFixed(2) }} · 服务费 ¥{{ item.fee_amount.toFixed(2) }} · {{ item.invoice_item }}</div><div class="mt-1 text-xs text-gray-500">开票公司：{{ item.invoice_company }} · 申请时间：{{ new Date(item.created_at).toLocaleString() }}</div></div></div>
+      <div v-else class="space-y-3"> <div v-for="item in invoiceHistory" :key="item.id" class="rounded-xl border border-gray-200 p-4 dark:border-dark-600"><div class="flex items-center justify-between"><div><strong>#{{ item.id }}</strong><span class="ml-3 text-sm text-gray-500">{{ formatInvoiceStatus(item.status) }}</span></div><button v-if="item.has_file" class="btn btn-secondary px-3 py-1 text-xs" @click="downloadInvoiceFile(item.id, item.file_name)">下载票据</button></div><div class="mt-2 text-sm">含税金额 ¥{{ item.total_amount.toFixed(2) }} · 服务费 ¥{{ item.fee_amount.toFixed(2) }} · {{ item.invoice_item === '生产生活服务' ? item.invoice_item : '生产生活服务 · ' + item.invoice_item }}</div><div class="mt-1 text-xs text-gray-500">开票公司：{{ item.invoice_company }} · 申请时间：{{ new Date(item.created_at).toLocaleString() }}</div></div></div>
     </BaseDialog>
 
     <!-- Refund Dialog -->
@@ -131,6 +131,7 @@ import { useAppStore } from '@/stores'
 import { paymentAPI } from '@/api/payment'
 import { extractI18nErrorMessage } from '@/utils/apiError'
 import type { InvoiceEligibleOrder, PaymentOrder } from '@/types/payment'
+import alipayIcon from '@/assets/icons/alipay.svg'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'

@@ -2,6 +2,7 @@ package admin
 
 import (
 	"fmt"
+	"net/http"
 	"os"
 	"strconv"
 
@@ -62,6 +63,7 @@ func (h *PaymentHandler) UploadInvoiceFile(c *gin.Context) {
 	if !ok {
 		return
 	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, (20<<20)+(64<<10))
 	file, err := c.FormFile("file")
 	if err != nil {
 		response.BadRequest(c, "invoice file is required")
