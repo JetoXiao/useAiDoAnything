@@ -54,8 +54,8 @@ type InvoiceRequestResult struct {
 
 func invoiceFeeRate(amount float64) float64 {
 	switch {
-	case amount < 100:
-		return 9
+	case amount < invoiceMinimumOrderAmount:
+		return 0
 	case amount < 500:
 		return 6
 	case amount < 1600:

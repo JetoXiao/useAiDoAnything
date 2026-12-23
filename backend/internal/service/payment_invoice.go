@@ -20,6 +20,7 @@ import (
 )
 
 const (
+	invoiceMinimumOrderAmount    = 100
 	InvoiceStatusAwaitingPayment = "AWAITING_PAYMENT"
 	InvoiceStatusPending         = "PENDING"
 	InvoiceStatusDelivered       = "DELIVERED"
@@ -91,6 +92,7 @@ func (s *PaymentService) GetInvoiceEligibleOrders(ctx context.Context, userID in
 	}
 	q := s.entClient.PaymentOrder.Query().Where(
 		paymentorder.UserIDEQ(userID), paymentorder.StatusEQ(OrderStatusCompleted),
+		paymentorder.PayAmountGTE(invoiceMinimumOrderAmount),
 		paymentorder.RefundAmountEQ(0), paymentorder.PaymentTypeIn(payment.TypeAlipay, payment.TypeWxpay, payment.TypeAlipayDirect, payment.TypeWxpayDirect, payment.TypeEasyPay),
 		paymentorder.OrderTypeNEQ(payment.OrderTypeInvoice),
 	)
@@ -110,6 +112,18 @@ func (s *PaymentService) GetInvoiceEligibleOrders(ctx context.Context, userID in
 		out = append(out, InvoiceEligibleOrder{ID: o.ID, OutTradeNo: o.OutTradeNo, Amount: o.Amount, PayAmount: o.PayAmount, PaidAt: paidAt})
 	}
 	return out, nil
+}
+
+// Check each original payment before summing it, even for merged applications.
+func invoiceOrderTotal(orders []*dbent.PaymentOrder) float64 {
+	var cents int64
+	for _, order := range orders {
+		if order.PayAmount < invoiceMinimumOrderAmount {
+			return 0
+		}
+		cents += int64(math.Round(order.PayAmount * 100))
+	}
+	return float64(cents) / 100
 }
 
 func (s *PaymentService) CreateInvoiceRequest(ctx context.Context, userID int64, input InvoiceRequestInput, pc CreateInvoicePaymentContext) (*InvoiceSubmissionResult, error) {
@@ -155,11 +169,10 @@ func (s *PaymentService) CreateInvoiceRequest(ctx context.Context, userID int64,
 	if exists {
 		return nil, infraerrors.Conflict("ORDER_ALREADY_INVOICED", "one or more orders already have an invoice request")
 	}
-	total := 0.0
-	for _, o := range orders {
-		total += o.PayAmount
+	total := invoiceOrderTotal(orders)
+	if total == 0 {
+		return nil, infraerrors.BadRequest("INVOICE_ORDER_BELOW_MINIMUM", "each order must have a paid amount of at least CNY 100")
 	}
-	total = math.Round(total*100) / 100
 	rate := invoiceFeeRate(total)
 	fee := math.Round(total*rate) / 100
 	req, err := tx.InvoiceRequest.Create().SetUserID(userID).SetStatus(InvoiceStatusAwaitingPayment).SetTotalAmount(total).SetFeeRate(rate).SetFeeAmount(fee).SetInvoiceCompany(invoiceCompanyNotice).SetInvoiceItem(strings.TrimSpace(input.InvoiceItem)).SetTitle(input.Title).SetTaxNumber(input.TaxNumber).SetEmail(input.Email).SetNillablePhone(psNilIfEmpty(input.Phone)).Save(ctx)

@@ -58,11 +58,12 @@
       <div class="space-y-4">
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
           <p class="font-semibold">提交前请确认</p>
+          <p class="mt-1 font-medium">每笔订单实付满 100 元（含）才可开票。低于 100 元的订单不能合并凑额。</p>
           <p class="mt-1">开票公司为随机公司，大概率为商贸公司，实际名称以票面为准。</p>
           <p>开票主类目为 <strong>生产生活服务</strong>。请按实际交易选择子类目。人工交付后，请到「开票历史」下载票据。</p>
         </div>
         <div v-if="invoiceLoading" class="py-8 text-center text-sm text-gray-500">加载可开票订单...</div>
-        <div v-else-if="!invoiceOrders.length" class="py-8 text-center text-sm text-gray-500">暂无可开票的已支付订单</div>
+        <div v-else-if="!invoiceOrders.length" class="py-8 text-center text-sm text-gray-500">暂无符合条件的订单，单笔实付需满 100 元</div>
         <div v-else class="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-gray-200 p-3 dark:border-dark-600">
           <label v-for="order in invoiceOrders" :key="order.id" class="flex cursor-pointer items-center gap-3 rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-dark-700">
             <input v-model="invoiceForm.order_ids" type="checkbox" :value="order.id" class="h-4 w-4 rounded border-gray-300 text-primary-600" />
@@ -79,9 +80,9 @@
         </div>
         <div class="rounded-xl bg-gray-50 p-4 text-sm dark:bg-dark-800">
           <div class="flex justify-between"><span>含税金额</span><strong>¥{{ invoiceTotal.toFixed(2) }}</strong></div>
-          <div class="mt-2 flex justify-between"><span>服务费率</span><strong>{{ invoiceRate }}%</strong></div>
+          <div class="mt-2 flex justify-between"><span>服务费率</span><strong>{{ invoiceRate ? `${invoiceRate}%` : '—' }}</strong></div>
           <div class="mt-2 flex justify-between text-base"><span>需支付服务费</span><strong class="text-primary-600">¥{{ invoiceFee.toFixed(2) }}</strong></div>
-          <p class="mt-2 text-xs text-gray-500">费率：0–99.99 元 9%；100–499.99 元 6%；500–1599.99 元 5%；1600–3999.99 元 4%；4000–9999.99 元 3%；10000 元及以上 2%。</p>
+          <p class="mt-2 text-xs text-gray-500">费率：100–499.99 元 6%；500–1599.99 元 5%；1600–3999.99 元 4%；4000–9999.99 元 3%；10000 元及以上 2%。</p>
         </div>
         <div class="flex items-center gap-2 text-sm"><img :src="alipayIcon" alt="" class="h-5 w-5" /><span>支付宝</span></div>
         <label class="flex items-start gap-2 text-sm"><input v-model="invoiceConfirmed" type="checkbox" class="mt-1" /><span>我已确认开票公司随机、开票项目为“生产生活服务 · {{ invoiceForm.invoice_item }}”，并同意支付上述服务费后由平台人工交付票据。</span></label>
@@ -160,11 +161,12 @@ const invoiceHistory = ref<any[]>([])
 const invoiceLoading = ref(false)
 const invoiceSubmitting = ref(false)
 const invoiceConfirmed = ref(false)
+const invoiceMinimumOrderAmount = 100
 const invoiceOrders = ref<InvoiceEligibleOrder[]>([])
 const invoiceSubItems = ['技术服务费', '软件服务费', '信息技术服务', 'AI订阅服务费']
 const invoiceForm = reactive({ order_ids: [] as number[], title: '', tax_number: '', email: '', phone: '', payment_type: 'alipay' as const, invoice_item: invoiceSubItems[0] })
-const invoiceTotal = computed(() => invoiceOrders.value.filter(o => invoiceForm.order_ids.includes(o.id)).reduce((sum, o) => sum + o.pay_amount, 0))
-const invoiceRate = computed(() => invoiceTotal.value < 100 ? 9 : invoiceTotal.value < 500 ? 6 : invoiceTotal.value < 1600 ? 5 : invoiceTotal.value < 4000 ? 4 : invoiceTotal.value < 10000 ? 3 : 2)
+const invoiceTotal = computed(() => invoiceOrders.value.filter(o => invoiceForm.order_ids.includes(o.id)).reduce((sum, o) => sum + Math.round(o.pay_amount * 100), 0) / 100)
+const invoiceRate = computed(() => invoiceTotal.value < invoiceMinimumOrderAmount ? 0 : invoiceTotal.value < 500 ? 6 : invoiceTotal.value < 1600 ? 5 : invoiceTotal.value < 4000 ? 4 : invoiceTotal.value < 10000 ? 3 : 2)
 const invoiceFee = computed(() => Math.round(invoiceTotal.value * invoiceRate.value) / 100)
 const canSubmitInvoice = computed(() => invoiceForm.order_ids.length > 0 && !!invoiceForm.title && !!invoiceForm.tax_number && invoiceConfirmed.value && invoiceFee.value > 0)
 
@@ -198,7 +200,7 @@ function handlePageSizeChange(size: number) { pagination.page_size = size; pagin
 
 async function openInvoiceDialog() {
   invoiceDialog.value = true; invoiceLoading.value = true; invoiceConfirmed.value = false; invoiceForm.order_ids = []
-  try { const res = await paymentAPI.getInvoiceEligibleOrders(); invoiceOrders.value = res.data || [] }
+  try { const res = await paymentAPI.getInvoiceEligibleOrders(); invoiceOrders.value = (res.data || []).filter(order => order.pay_amount >= invoiceMinimumOrderAmount) }
   catch (err: unknown) { appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))) }
   finally { invoiceLoading.value = false }
 }

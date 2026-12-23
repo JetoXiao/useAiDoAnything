@@ -8192,6 +8192,7 @@ export default {
       INSUFFICIENT_BALANCE: 'Insufficient balance.',
       TOO_MANY_PENDING: 'Too many pending orders (max {max}). Please complete or cancel existing orders first.',
       DAILY_LIMIT_EXCEEDED: 'Daily recharge limit reached. Remaining: {remaining}.',
+      INVOICE_ORDER_BELOW_MINIMUM: 'Each order must be paid in full for at least CNY 100. Smaller payments cannot be combined.',
       PAYMENT_GATEWAY_ERROR: 'Payment method is unavailable.',
       NO_AVAILABLE_INSTANCE: 'No payment channel available right now.',
       PAYMENT_PROVIDER_MISCONFIGURED: 'Payment provider misconfigured. Please contact an administrator.',

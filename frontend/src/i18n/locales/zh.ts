@@ -8372,6 +8372,7 @@ export default {
       INSUFFICIENT_BALANCE: '余额不足',
       TOO_MANY_PENDING: '待支付订单过多（最多 {max} 个），请先完成或取消现有订单',
       DAILY_LIMIT_EXCEEDED: '今日充值已达上限，剩余额度 {remaining}',
+      INVOICE_ORDER_BELOW_MINIMUM: '每笔订单实付需满 100 元，低于 100 元的订单不能合并开票。',
       PAYMENT_GATEWAY_ERROR: '支付方式不可用',
       NO_AVAILABLE_INSTANCE: '暂无可用的支付通道',
       PAYMENT_PROVIDER_MISCONFIGURED: '支付通道配置错误，请联系管理员',
