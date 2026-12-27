@@ -1252,3 +1252,43 @@ func TestFilterCodexInput_DropsReasoningItemsRegardlessOfPreserveReferences(t *t
 		})
 	}
 }
+
+func TestFilterCodexInput_PreservesStandaloneFcoFunctionCallOutputWithoutCallID(t *testing.T) {
+	reqBody := map[string]any{
+		"model": "gpt-6.3-astra",
+		"input": []any{
+			map[string]any{
+				"type":      "function_call_output",
+				"id":        "fco_01a2ae55-c340-7d03-aaef-e9fb08bdb7e3",
+				"name":      "automation_run",
+				"namespace": "agent",
+				"output":    "payload",
+			},
+			map[string]any{
+				"type":    "function_call_output",
+				"id":      "o1",
+				"call_id": "call_1",
+				"output":  "ok",
+			},
+		},
+	}
+
+	applyCodexOAuthTransform(reqBody, true, false)
+
+	input, ok := reqBody["input"].([]any)
+	require.True(t, ok)
+	require.Len(t, input, 2)
+
+	standalone, ok := input[0].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, "fco_01a2ae55-c340-7d03-aaef-e9fb08bdb7e3", standalone["id"])
+	require.Equal(t, "automation_run", standalone["name"])
+	require.Equal(t, "agent", standalone["namespace"])
+	require.Equal(t, "payload", standalone["output"])
+	_, hasCallID := standalone["call_id"]
+	require.False(t, hasCallID)
+
+	regular, ok := input[1].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, "fc_1", regular["call_id"])
+}

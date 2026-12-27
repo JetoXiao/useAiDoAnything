@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+	"go.uber.org/zap"
 )
 
 func TestOpenAIHandleStreamingAwareError_JSONEscaping(t *testing.T) {
@@ -639,6 +640,30 @@ func TestOpenAIResponses_FunctionCallOutputHTTPGuidanceDoesNotSuggestPreviousRes
 	require.Equal(t, http.StatusBadRequest, w.Code)
 	require.Contains(t, w.Body.String(), "Responses WebSocket v2")
 	require.NotContains(t, w.Body.String(), "reuse previous_response_id")
+}
+
+func TestOpenAIResponses_ValidateFunctionCallOutputAllowsStandaloneCodexFcoItem(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	h := &OpenAIGatewayHandler{}
+
+	t.Run("standalone fco item passes validation", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		body := []byte(`{"model":"gpt-6.3-astra","stream":true,"input":[{"type":"function_call_output","id":"fco_01a2a5a8-20df-7753-9ad7-33f9dd5f4a01","name":"automation_run","namespace":"agent","output":"ok"}]}`)
+		ok := h.validateFunctionCallOutputRequest(c, body, zap.NewNop())
+		require.True(t, ok)
+		require.Equal(t, http.StatusOK, w.Code)
+	})
+
+	t.Run("bare missing call_id still fails validation with 400", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		body := []byte(`{"model":"gpt-6.3-astra","stream":true,"input":[{"type":"function_call_output","output":"{}"}]}`)
+		ok := h.validateFunctionCallOutputRequest(c, body, zap.NewNop())
+		require.False(t, ok)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+		require.Contains(t, w.Body.String(), "function_call_output requires call_id on HTTP requests")
+	})
 }
 
 func TestOpenAIResponsesWebSocket_SetsClientTransportWSWhenUpgradeValid(t *testing.T) {

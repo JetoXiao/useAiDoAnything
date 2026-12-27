@@ -99,3 +99,54 @@ func TestHasItemReferenceForCallIDs(t *testing.T) {
 	require.True(t, HasItemReferenceForCallIDs(req, []string{"call_1", "call_2"}))
 	require.False(t, HasItemReferenceForCallIDs(req, []string{"call_1", "call_3"}))
 }
+
+func TestValidateFunctionCallOutputContext_StandaloneCodexOutputAndExtendedToolCalls(t *testing.T) {
+	standalone := map[string]any{
+		"type":      "function_call_output",
+		"id":        "fco_01a2a5a8-20df-7753-9ad7-33f9dd5f4a01",
+		"name":      "automation_run",
+		"namespace": "agent",
+		"output":    "Automation run payload",
+	}
+
+	t.Run("standalone fco output is ignored by missing call_id validation", func(t *testing.T) {
+		req := map[string]any{"input": []any{standalone}}
+		validation := ValidateFunctionCallOutputContext(req)
+		require.False(t, validation.HasFunctionCallOutput)
+		require.False(t, validation.HasFunctionCallOutputMissingCallID)
+
+		signals := AnalyzeToolContinuationSignals(req)
+		require.False(t, signals.HasFunctionCallOutput)
+		require.False(t, signals.HasFunctionCallOutputMissingCallID)
+	})
+
+	t.Run("bare function_call_output without call_id is still rejected", func(t *testing.T) {
+		req := map[string]any{"input": []any{map[string]any{"type": "function_call_output", "output": "{}"}}}
+		validation := ValidateFunctionCallOutputContext(req)
+		require.True(t, validation.HasFunctionCallOutput)
+		require.True(t, validation.HasFunctionCallOutputMissingCallID)
+	})
+
+	t.Run("mixed standalone and bare invalid output still flags invalid item", func(t *testing.T) {
+		req := map[string]any{"input": []any{
+			standalone,
+			map[string]any{"type": "function_call_output", "output": "{}"},
+		}}
+		validation := ValidateFunctionCallOutputContext(req)
+		require.True(t, validation.HasFunctionCallOutput)
+		require.True(t, validation.HasFunctionCallOutputMissingCallID)
+	})
+
+	t.Run("extended Codex tool call types count as tool call context", func(t *testing.T) {
+		for _, typ := range []string{"custom_tool_call", "local_shell_call", "mcp_tool_call", "tool_search_call"} {
+			req := map[string]any{"input": []any{
+				map[string]any{"type": typ, "call_id": "call_123"},
+				map[string]any{"type": "function_call_output", "output": "{}"},
+			}}
+			require.True(t, HasToolCallContext(req), typ)
+			validation := ValidateFunctionCallOutputContext(req)
+			require.True(t, validation.HasToolCallContext, typ)
+			require.False(t, validation.HasFunctionCallOutputMissingCallID, typ)
+		}
+	})
+}

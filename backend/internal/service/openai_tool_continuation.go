@@ -53,6 +53,38 @@ func NeedsToolContinuation(reqBody map[string]any) bool {
 	return false
 }
 
+func isToolCallContextItemType(itemType string) bool {
+	switch strings.TrimSpace(itemType) {
+	case "tool_call", "function_call", "custom_tool_call", "local_shell_call", "mcp_tool_call", "tool_search_call":
+		return true
+	default:
+		return false
+	}
+}
+
+// isStandaloneFunctionCallOutputItem identifies newer Codex Desktop standalone
+// function_call_output items that omit call_id and instead carry an fco_* id
+// (or a non-empty name paired with id/namespace).
+func isStandaloneFunctionCallOutputItem(itemMap map[string]any) bool {
+	if itemMap == nil {
+		return false
+	}
+	itemType, _ := itemMap["type"].(string)
+	if strings.TrimSpace(itemType) != "function_call_output" {
+		return false
+	}
+	if hasNonEmptyString(itemMap["call_id"]) {
+		return false
+	}
+	trimmedID := strings.TrimSpace(firstNonEmptyString(itemMap["id"]))
+	if strings.HasPrefix(trimmedID, "fco_") {
+		return true
+	}
+	trimmedName := strings.TrimSpace(firstNonEmptyString(itemMap["name"]))
+	trimmedNamespace := strings.TrimSpace(firstNonEmptyString(itemMap["namespace"]))
+	return trimmedName != "" && (trimmedID != "" || trimmedNamespace != "")
+}
+
 // AnalyzeToolContinuationSignals 单次遍历 input，提取 function_call_output/tool_call/item_reference 相关信号。
 func AnalyzeToolContinuationSignals(reqBody map[string]any) ToolContinuationSignals {
 	signals := ToolContinuationSignals{}
@@ -73,13 +105,18 @@ func AnalyzeToolContinuationSignals(reqBody map[string]any) ToolContinuationSign
 			continue
 		}
 		itemType, _ := itemMap["type"].(string)
-		switch itemType {
-		case "tool_call", "function_call":
+		if isToolCallContextItemType(itemType) {
 			callID, _ := itemMap["call_id"].(string)
 			if strings.TrimSpace(callID) != "" {
 				signals.HasToolCallContext = true
 			}
+			continue
+		}
+		switch itemType {
 		case "function_call_output":
+			if isStandaloneFunctionCallOutputItem(itemMap) {
+				continue
+			}
 			signals.HasFunctionCallOutput = true
 			callID, _ := itemMap["call_id"].(string)
 			callID = strings.TrimSpace(callID)
@@ -142,14 +179,13 @@ func ValidateFunctionCallOutputContext(reqBody map[string]any) FunctionCallOutpu
 			continue
 		}
 		itemType, _ := itemMap["type"].(string)
-		switch itemType {
-		case "function_call_output":
-			result.HasFunctionCallOutput = true
-		case "tool_call", "function_call":
+		if isToolCallContextItemType(itemType) {
 			callID, _ := itemMap["call_id"].(string)
 			if strings.TrimSpace(callID) != "" {
 				result.HasToolCallContext = true
 			}
+		} else if itemType == "function_call_output" && !isStandaloneFunctionCallOutputItem(itemMap) {
+			result.HasFunctionCallOutput = true
 		}
 		if result.HasFunctionCallOutput && result.HasToolCallContext {
 			return result
@@ -170,6 +206,9 @@ func ValidateFunctionCallOutputContext(reqBody map[string]any) FunctionCallOutpu
 		itemType, _ := itemMap["type"].(string)
 		switch itemType {
 		case "function_call_output":
+			if isStandaloneFunctionCallOutputItem(itemMap) {
+				continue
+			}
 			callID, _ := itemMap["call_id"].(string)
 			callID = strings.TrimSpace(callID)
 			if callID == "" {

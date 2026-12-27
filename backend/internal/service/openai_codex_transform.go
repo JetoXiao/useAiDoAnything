@@ -1074,6 +1074,13 @@ func filterCodexInputWithOptions(input []any, opts codexInputFilterOptions) []an
 		}
 
 		if isCodexToolCallItemType(typ) {
+			// Keep standalone Codex fco_* / namespaced function_call_output items
+			// verbatim instead of fabricating call_id from id (which causes upstream
+			// 400 "No tool call found for function call output with call_id fco_...").
+			if isStandaloneFunctionCallOutputItem(m) {
+				filtered = append(filtered, newItem)
+				continue
+			}
 			callID, ok := m["call_id"].(string)
 			if !ok || strings.TrimSpace(callID) == "" {
 				if id, ok := m["id"].(string); ok && strings.TrimSpace(id) != "" {
